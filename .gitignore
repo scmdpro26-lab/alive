@@ -13,3 +13,7 @@ ENV/
 *.sentinel
 .DS_Store
 Thumbs.db
+*.zip
+*.tar.gz
+*.rar
+*.7z
