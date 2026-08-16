@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SCMD AI Live Studio — Khóa Nhân Vật & Video B-Roll Chuẩn Bị Trước Live</title>
+  
+  <!-- Tailwind CSS & FontAwesome Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+            },
+            dark: {
+              950: '#06080e',
+              900: '#0d1322',
+              850: '#131b2e',
+              800: '#1a243b',
+              750: '#23304d',
+              700: '#2d3a58',
+              600: '#475569'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #06080e;
+      color: #f1f5f9;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0d1322; }
+    ::-webkit-scrollbar-thumb { background: #2d3a58; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+    .card-panel { background: #0d1322; border: 1px solid rgba(45, 58, 88, 0.7); }
+    .dropzone-active { border-color: #10b981 !important; background: rgba(16, 185, 129, 0.1) !important; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+
+  <!-- ========================================================================= -->
+  <!-- 1. TOP HEADER & NAVIGATION                                                -->
+  <!-- ========================================================================= -->
+  <header class="w-full bg-dark-900 border-b border-dark-800 px-4 lg:px-8 py-3 flex items-center justify-between sticky top-0 z-50 shadow-md">
+    
+    <div class="flex items-center gap-4">
+      <a href="/" class="px-3 py-1.5 rounded-xl bg-dark-800 hover:bg-dark-750 border border-dark-700 flex items-center gap-2 text-slate-300 transition-all text-xs font-bold">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>Về Phòng Live</span>
+      </a>
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-white font-black text-sm shadow-md">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-extrabold text-base tracking-tight text-white">PRE-LIVE CREATIVE STUDIO PRO</h1>
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded font-mono">
+            V2.0 • 1-CLICK LIVE READY
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 font-medium">Khóa nhân vật đại diện & Tự động phát Video Veo 3 toàn màn hình</p>
+      </div>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-3">
+      <button onclick="applyAllToLive()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-400 hover:to-emerald-300 text-dark-950 font-black text-xs shadow-lg transition-all flex items-center gap-2">
+        <i class="fa-solid fa-rocket"></i>
+        <span>ĐỒNG BỘ TOÀN BỘ VÀO PHÒNG LIVE</span>
+      </button>
+    </div>
+
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- 2. MAIN 3-COLUMN PRACTICAL WORKSPACE                                      -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 max-w-[1720px] w-full mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- CỘT 1 (3.5/12): BƯỚC 1 - THÔNG TIN, PHONG CÁCH & KHÓA NHÂN VẬT ĐẠI DIỆN -->
+    <section class="lg:col-span-4 flex flex-col gap-4">
+      <div class="card-panel rounded-2xl p-5 border border-dark-700 shadow-xl space-y-4">
+        
+        <div class="border-b border-dark-800 pb-3">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-extrabold text-sm text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/40 flex items-center justify-center font-mono font-bold text-xs">1</span>
+              <span>Sản Phẩm & Khóa Nhân Vật</span>
+            </h2>
+            <span class="text-[10px] text-emerald-400 font-mono font-bold">Persona Sync 100%</span>
+          </div>
+
+          <!-- ⚡ 1-Click Sample Preset Pills for Rapid Demo -->
+          <div class="flex items-center gap-1.5 flex-wrap pt-1">
+            <span class="text-[10px] text-slate-400 font-bold">Mẫu Nhanh:</span>
+            <button type="button" onclick="loadSamplePreset('polo')" class="px-2 py-0.5 rounded-lg bg-dark-800 hover:bg-dark-750 border border-dark-700 text-blue-300 text-[10px] font-bold transition-all">
+              👕 Áo Polo
+            </button>
+            <button type="button" onclick="loadSamplePreset('jacket')" class="px-2 py-0.5 rounded-lg bg-dark-800 hover:bg-dark-750 border border-dark-700 text-emerald-300 text-[10px] font-bold transition-all">
+              🧥 Áo Khoác Gió
+            </button>
+            <button type="button" onclick="loadSamplePreset('cosmetics')" class="px-2 py-0.5 rounded-lg bg-dark-800 hover:bg-dark-750 border border-dark-700 text-pink-300 text-[10px] font-bold transition-all">
+              💄 Son Môi
+            </button>
+            <button type="button" onclick="loadSamplePreset('headphone')" class="px-2 py-0.5 rounded-lg bg-dark-800 hover:bg-dark-750 border border-dark-700 text-amber-300 text-[10px] font-bold transition-all">
+              🎧 Tai Nghe
+            </button>
+          </div>
+        </div>
+
+        <!-- Product Details -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">🏷️ Tên Mặt Hàng Muốn Bán:</label>
+          <input type="text" id="aiProdName" value="Áo Khoác Gió Nam Chống Nước" placeholder="VD: Áo Polo, Son Môi, Nồi Chiên..." class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none font-semibold focus:border-brand-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">💰 Giá Bán Gốc (VNĐ):</label>
+            <input type="number" id="aiProdPrice" value="399000" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3 py-2 text-xs text-emerald-400 font-mono font-bold outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">🏷️ % Giảm Giá Live:</label>
+            <input type="number" id="aiProdDiscount" value="35" class="w-full bg-dark-950 border border-dark-700 rounded-xl px-3 py-2 text-xs text-red-400 font-mono font-bold text-center outline-none">
+          </div>
+        </div>
+
+        <!-- 🎭 Persona Lock Selector -->
+        <div>
+          <label class="block text-xs font-bold text-purple-300 mb-1.5 flex items-center gap-1.5">
+            <i class="fa-solid fa-user-astronaut"></i>
+            <span>🎭 Khóa Nhân Vật Đại Diện (Đồng bộ Veo 3):</span>
+          </label>
+          <div class="grid grid-cols-2 gap-2 text-xs font-bold" id="personaSelectorGroup">
+            <button type="button" onclick="selectPersona('MAI_LINH')" id="btnPersona-MAI_LINH" class="p-2.5 rounded-xl border border-purple-500/60 bg-purple-950/60 text-purple-200 text-left transition-all">
+              👩 Mai Linh (Nữ Thanh Lịch)
+            </button>
+            <button type="button" onclick="selectPersona('HA_MY')" id="btnPersona-HA_MY" class="p-2.5 rounded-xl border border-dark-700 bg-dark-950 text-slate-400 text-left hover:border-slate-600 transition-all">
+              👧 Hà My (Nữ GenZ Hot Trend)
+            </button>
+            <button type="button" onclick="selectPersona('MINH_QUAN')" id="btnPersona-MINH_QUAN" class="p-2.5 rounded-xl border border-dark-700 bg-dark-950 text-slate-400 text-left hover:border-slate-600 transition-all">
+              👨 Minh Quân (Nam Lịch Lãm)
+            </button>
+            <button type="button" onclick="selectPersona('DUC_ANH')" id="btnPersona-DUC_ANH" class="p-2.5 rounded-xl border border-dark-700 bg-dark-950 text-slate-400 text-left hover:border-slate-600 transition-all">
+              🧑 Đức Anh (Nam GenZ Thể Thao)
+            </button>
+          </div>
+        </div>
+
+        <!-- Tone Selector -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">🎙️ Phong Cách Giọng Điệu Kịch Bản:</label>
+          <div class="grid grid-cols-2 gap-2 text-xs font-bold" id="toneSelectorGroup">
+            <button type="button" onclick="selectTone('VIRAL_GENZ')" id="btnTone-VIRAL_GENZ" class="p-2.5 rounded-xl border border-brand-500/50 bg-brand-500/20 text-brand-300 text-left transition-all">
+              ⚡ GenZ Bắt Trend
+            </button>
+            <button type="button" onclick="selectTone('ELEGANT_LUXURY')" id="btnTone-ELEGANT_LUXURY" class="p-2.5 rounded-xl border border-dark-700 bg-dark-950 text-slate-400 text-left hover:border-slate-600 transition-all">
+              👑 Sang Trọng / Lịch Sự
+            </button>
+            <button type="button" onclick="selectTone('FAST_CLEARANCE')" id="btnTone-FAST_CLEARANCE" class="p-2.5 rounded-xl border border-dark-700 bg-dark-950 text-slate-400 text-left hover:border-slate-600 transition-all">
+              🔥 Xả Kho Gấp (FOMO)
+            </button>
+            <button type="button" onclick="selectTone('FRIENDLY_REVIEW')" id="btnTone-FRIENDLY_REVIEW" class="p-2.5 rounded-xl border border-dark-700 bg-dark-950 text-slate-400 text-left hover:border-slate-600 transition-all">
+              💬 Gần Gũi / Tâm Tình
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">✨ Điểm Nổi Bật Của Sản Phẩm:</label>
+          <textarea id="aiProdFeatures" rows="2" class="w-full bg-dark-950 border border-dark-700 rounded-xl p-3 text-xs text-slate-200 outline-none resize-none">Chống nước tuyệt đối hiệu ứng lá sen, lót lông cừu siêu ấm, khóa zip chống gỉ, đủ size từ 50-85kg</textarea>
+        </div>
+
+        <button type="button" onclick="generateThinkZeroCampaign()" id="btnGenerate" class="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>1-CLICK TẠO KỊCH BẢN & PROMPT ĐỒNG BỘ</span>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- CỘT 2 (5/12): BƯỚC 2 - KỊCH BẢN 4 PHÂN ĐOẠN & NẠP VIDEO TOÀN MÀN HÌNH -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <div class="card-panel rounded-2xl p-5 border border-dark-700 shadow-xl space-y-4">
+        
+        <div class="flex items-center justify-between border-b border-dark-800 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/40 flex items-center justify-center font-mono font-bold text-xs">2</span>
+            <div>
+              <h2 class="font-extrabold text-sm text-white">Kịch Bản & Nạp Video 4 Phân Đoạn</h2>
+              <p class="text-[11px] text-slate-400">Kéo thả video trực tiếp vào từng ô • Tự động phát toàn màn hình</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="loadSampleRealVideos()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md animate-pulse">
+              <i class="fa-solid fa-clapperboard"></i>
+              <span>Nạp 4 Video Người Thật (Có sẵn)</span>
+            </button>
+            <button onclick="copyAllPrompts()" class="px-3 py-1.5 rounded-xl bg-purple-950 hover:bg-purple-900 border border-purple-500/40 text-purple-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-md">
+              <i class="fa-solid fa-copy text-purple-400"></i>
+              <span>Copy 4 Prompt</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Segments List with Video Ingestion for ALL 4 Segments -->
+        <div class="space-y-3.5" id="studio-segments-container">
+          
+          <!-- SEGMENT 1 (HOOK) -->
+          <div class="p-3.5 rounded-xl bg-dark-950 border border-blue-500/40 space-y-2.5 transition-all" id="seg-card-1" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 1)" ondrop="handleDropVideo(event, 1)">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-blue-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-play"></i>
+                <span id="title-1">1. Lời Chào & Mở Đầu (Hook)</span>
+              </span>
+              <div class="flex items-center gap-1">
+                <select id="layout-select-1" onchange="changeSegmentLayout(1)" class="bg-dark-900 border border-dark-700 text-slate-200 text-[10px] font-bold rounded-lg px-2 py-1 outline-none">
+                  <option value="FULL_SCREEN" selected>📺 Toàn Màn Hình</option>
+                  <option value="PIP_CORNER">🖼️ Góc Phải PIP</option>
+                  <option value="NONE">🤖 Chỉ MC Ảo</option>
+                </select>
+                <button type="button" onclick="previewSegment(1)" class="px-2.5 py-1 bg-dark-800 hover:bg-dark-700 border border-dark-700 text-slate-300 rounded-lg text-[10px] font-bold">
+                  👁️ Xem Thử
+                </button>
+              </div>
+            </div>
+            <textarea id="script-1" rows="2" class="w-full bg-dark-900 border border-dark-800 rounded-lg p-2 text-xs text-slate-100 outline-none font-medium resize-none">Dạ em chào toàn thể quý anh chị đang theo dõi livestream của shop em nha! Hôm nay shop em lên deal cực kỳ sốc!</textarea>
+            
+            <!-- Video Ingestion & Prompt Box -->
+            <div class="p-2.5 rounded-lg bg-dark-900/80 border border-dark-800 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-purple-300 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-camera-movie"></i>
+                  <span>Prompt Veo 3:</span>
+                </span>
+                <button type="button" onclick="copyPromptText(1)" class="text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-copy"></i>
+                  <span>Copy Prompt</span>
+                </button>
+              </div>
+              <p id="prompt-1" class="text-[10px] font-mono text-slate-300 bg-dark-950 p-2 rounded border border-dark-800 break-words leading-relaxed max-h-16 overflow-y-auto">
+                Cinematic 9:16 vertical commercial, Vietnamese professional female host Mai Linh wearing modern navy blue blazer, bright boutique studio lighting, smiling warmly and waving at camera.
+              </p>
+              <!-- Video Upload & Auto-Trim -->
+              <div class="flex items-center justify-between pt-1">
+                <input type="file" id="file-video-1" accept="video/mp4,video/webm" class="hidden" onchange="handleManualVideoUpload(1, event)">
+                <button type="button" onclick="document.getElementById('file-video-1').click()" class="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 text-purple-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow">
+                  <i class="fa-solid fa-folder-open"></i>
+                  <span>📁 Kéo Thả / Chọn Video</span>
+                </button>
+                <span id="video-status-1" class="text-[11px] text-slate-400 font-mono">Chưa nạp video</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SEGMENT 2 (BODY B-ROLL) -->
+          <div class="p-3.5 rounded-xl bg-dark-950 border border-dark-800 space-y-2.5 transition-all" id="seg-card-2" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 2)" ondrop="handleDropVideo(event, 2)">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-brand-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-magnifying-glass-plus"></i>
+                <span id="title-2">2. Cận Cảnh Chi Tiết Sản Phẩm (B-Roll)</span>
+              </span>
+              <div class="flex items-center gap-1">
+                <select id="layout-select-2" onchange="changeSegmentLayout(2)" class="bg-dark-900 border border-dark-700 text-slate-200 text-[10px] font-bold rounded-lg px-2 py-1 outline-none">
+                  <option value="FULL_SCREEN" selected>📺 Toàn Màn Hình</option>
+                  <option value="PIP_CORNER">🖼️ Góc Phải PIP</option>
+                  <option value="NONE">🤖 Chỉ MC Ảo</option>
+                </select>
+                <button type="button" onclick="previewSegment(2)" class="px-2.5 py-1 bg-dark-800 hover:bg-dark-700 border border-dark-700 text-slate-300 rounded-lg text-[10px] font-bold">
+                  👁️ Xem Thử
+                </button>
+              </div>
+            </div>
+            <textarea id="script-2" rows="2" class="w-full bg-dark-900 border border-dark-800 rounded-lg p-2 text-xs text-slate-100 outline-none font-medium resize-none">Mời các bác cùng xem cận cảnh chất liệu cao cấp chống nước hiệu ứng lá sen và đường may cực kỳ sắc sảo này nha!</textarea>
+            
+            <!-- Video Ingestion & Prompt Box -->
+            <div class="p-2.5 rounded-lg bg-dark-900/80 border border-dark-800 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-purple-300 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-camera-movie"></i>
+                  <span>Prompt Veo 3:</span>
+                </span>
+                <button type="button" onclick="copyPromptText(2)" class="text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-copy"></i>
+                  <span>Copy Prompt</span>
+                </button>
+              </div>
+              <p id="prompt-2" class="text-[10px] font-mono text-slate-300 bg-dark-950 p-2 rounded border border-dark-800 break-words leading-relaxed max-h-16 overflow-y-auto">
+                Cinematic 9:16 vertical extreme macro close-up of premium fabric texture, water droplets beading and rolling off surface, warm boutique studio lighting, 4k ultra-sharp.
+              </p>
+              <div class="flex items-center justify-between pt-1">
+                <input type="file" id="file-video-2" accept="video/mp4,video/webm" class="hidden" onchange="handleManualVideoUpload(2, event)">
+                <button type="button" onclick="document.getElementById('file-video-2').click()" class="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 text-purple-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow">
+                  <i class="fa-solid fa-folder-open"></i>
+                  <span>📁 Kéo Thả / Chọn Video</span>
+                </button>
+                <span id="video-status-2" class="text-[11px] text-slate-400 font-mono">Chưa nạp video</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SEGMENT 3 (TRY-ON) -->
+          <div class="p-3.5 rounded-xl bg-dark-950 border border-dark-800 space-y-2.5 transition-all" id="seg-card-3" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 3)" ondrop="handleDropVideo(event, 3)">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-person-rays"></i>
+                <span id="title-3">3. Người Mẫu Mặc Thử Lên Form</span>
+              </span>
+              <div class="flex items-center gap-1">
+                <select id="layout-select-3" onchange="changeSegmentLayout(3)" class="bg-dark-900 border border-dark-700 text-slate-200 text-[10px] font-bold rounded-lg px-2 py-1 outline-none">
+                  <option value="FULL_SCREEN" selected>📺 Toàn Màn Hình</option>
+                  <option value="PIP_CORNER">🖼️ Góc Phải PIP</option>
+                  <option value="NONE">🤖 Chỉ MC Ảo</option>
+                </select>
+                <button type="button" onclick="previewSegment(3)" class="px-2.5 py-1 bg-dark-800 hover:bg-dark-700 border border-dark-700 text-slate-300 rounded-lg text-[10px] font-bold">
+                  👁️ Xem Thử
+                </button>
+              </div>
+            </div>
+            <textarea id="script-3" rows="2" class="w-full bg-dark-900 border border-dark-800 rounded-lg p-2 text-xs text-slate-100 outline-none font-medium resize-none">Khi mặc lên người thì form cực kỳ tôn dáng và sang trọng, phối đồ đi làm hay đi chơi đều rất đẹp ạ!</textarea>
+            
+            <!-- Video Ingestion & Prompt Box -->
+            <div class="p-2.5 rounded-lg bg-dark-900/80 border border-dark-800 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-purple-300 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-camera-movie"></i>
+                  <span>Prompt Veo 3:</span>
+                </span>
+                <button type="button" onclick="copyPromptText(3)" class="text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-copy"></i>
+                  <span>Copy Prompt</span>
+                </button>
+              </div>
+              <p id="prompt-3" class="text-[10px] font-mono text-slate-300 bg-dark-950 p-2 rounded border border-dark-800 break-words leading-relaxed max-h-16 overflow-y-auto">
+                Cinematic 9:16 vertical full-body commercial, Vietnamese professional female host Mai Linh wearing modern navy blue blazer, posing gracefully in boutique fashion studio.
+              </p>
+              <div class="flex items-center justify-between pt-1">
+                <input type="file" id="file-video-3" accept="video/mp4,video/webm" class="hidden" onchange="handleManualVideoUpload(3, event)">
+                <button type="button" onclick="document.getElementById('file-video-3').click()" class="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 text-purple-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow">
+                  <i class="fa-solid fa-folder-open"></i>
+                  <span>📁 Kéo Thả / Chọn Video</span>
+                </button>
+                <span id="video-status-3" class="text-[11px] text-slate-400 font-mono">Chưa nạp video</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SEGMENT 4 (CTA) -->
+          <div class="p-3.5 rounded-xl bg-dark-950 border border-dark-800 space-y-2.5 transition-all" id="seg-card-4" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 4)" ondrop="handleDropVideo(event, 4)">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-red-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-fire"></i>
+                <span id="title-4">4. Kêu Gọi Chốt Đơn & Flash Sale (CTA)</span>
+              </span>
+              <div class="flex items-center gap-1">
+                <select id="layout-select-4" onchange="changeSegmentLayout(4)" class="bg-dark-900 border border-dark-700 text-slate-200 text-[10px] font-bold rounded-lg px-2 py-1 outline-none">
+                  <option value="FULL_SCREEN" selected>📺 Toàn Màn Hình</option>
+                  <option value="PIP_CORNER">🖼️ Góc Phải PIP</option>
+                  <option value="NONE">🤖 Chỉ MC Ảo</option>
+                </select>
+                <button type="button" onclick="previewSegment(4)" class="px-2.5 py-1 bg-dark-800 hover:bg-dark-700 border border-dark-700 text-slate-300 rounded-lg text-[10px] font-bold">
+                  👁️ Xem Thử
+                </button>
+              </div>
+            </div>
+            <textarea id="script-4" rows="2" class="w-full bg-dark-900 border border-dark-800 rounded-lg p-2 text-xs text-slate-100 outline-none font-medium resize-none">Duy nhất trong hôm nay đang giảm 35%, số lượng có hạn, quý anh chị bấm ngay giỏ hàng góc trái màn hình để đặt hàng nhé!</textarea>
+            
+            <!-- Video Ingestion & Prompt Box -->
+            <div class="p-2.5 rounded-lg bg-dark-900/80 border border-dark-800 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-purple-300 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-camera-movie"></i>
+                  <span>Prompt Veo 3:</span>
+                </span>
+                <button type="button" onclick="copyPromptText(4)" class="text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-copy"></i>
+                  <span>Copy Prompt</span>
+                </button>
+              </div>
+              <p id="prompt-4" class="text-[10px] font-mono text-slate-300 bg-dark-950 p-2 rounded border border-dark-800 break-words leading-relaxed max-h-16 overflow-y-auto">
+                Cinematic 9:16 vertical commercial, Vietnamese professional female host Mai Linh pointing enthusiastically towards bottom corner call-to-action, high energy live stream atmosphere.
+              </p>
+              <div class="flex items-center justify-between pt-1">
+                <input type="file" id="file-video-4" accept="video/mp4,video/webm" class="hidden" onchange="handleManualVideoUpload(4, event)">
+                <button type="button" onclick="document.getElementById('file-video-4').click()" class="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 text-purple-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow">
+                  <i class="fa-solid fa-folder-open"></i>
+                  <span>📁 Kéo Thả / Chọn Video</span>
+                </button>
+                <span id="video-status-4" class="text-[11px] text-slate-400 font-mono">Chưa nạp video</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- CỘT 3 (3.5/12): BƯỚC 3 - MÀN HÌNH XEM TRƯỚC 9:16 & LIVE READINESS CHECK -->
+    <section class="lg:col-span-3 flex flex-col gap-4">
+      <div class="card-panel rounded-2xl p-5 border border-dark-700 shadow-xl flex flex-col items-center">
+        
+        <div class="w-full flex items-center justify-between border-b border-dark-800 pb-3 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center font-mono font-bold text-xs">3</span>
+            <h2 class="font-extrabold text-sm text-white">Xem Trước Monitor 9:16</h2>
+          </div>
+          <span id="previewSegBadge" class="text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40 px-2 py-0.5 rounded font-mono">Phân Đoạn 1</span>
+        </div>
+
+        <!-- 9:16 Studio Stage Canvas & Video Player -->
+        <div class="relative w-full max-w-[280px] aspect-[9/16] bg-black rounded-2xl overflow-hidden shadow-2xl border-2 border-purple-500/40 flex items-center justify-center">
+          
+          <!-- Animated Canvas MC (Fallback / MC Only mode) -->
+          <canvas id="studio-mc-canvas" width="440" height="600" class="w-full h-full object-contain"></canvas>
+
+          <!-- Full Screen Video Player (Active when video is present) -->
+          <video id="studio-live-video" loop muted playsinline autoplay class="hidden w-full h-full object-cover absolute inset-0 z-10 bg-black"></video>
+
+          <!-- PIP Corner Video -->
+          <div id="studio-pip-container" class="hidden absolute top-4 right-3 w-20 aspect-[9/16] rounded-lg overflow-hidden border-2 border-brand-400 shadow-2xl z-30 bg-black">
+            <video id="studio-pip-video" loop muted playsinline autoplay class="w-full h-full object-cover"></video>
+          </div>
+
+          <!-- Bottom Preview Subtitle -->
+          <div class="absolute bottom-3 left-3 right-3 z-40 bg-dark-950/90 backdrop-blur-md rounded-xl p-2.5 border border-slate-700/60 shadow-lg pointer-events-none">
+            <p id="previewSubtitleText" class="text-slate-100 font-bold text-[11px] leading-tight line-clamp-2">
+              "Dạ em chào toàn thể quý anh chị đang theo dõi livestream của shop em nha!"
+            </p>
+          </div>
+        </div>
+
+        <!-- Live Readiness 5-Point Checklist -->
+        <div class="w-full mt-4 p-3 rounded-xl bg-dark-950 border border-dark-800 space-y-1.5 text-[11px] font-semibold">
+          <div class="text-xs font-bold text-slate-300 flex items-center justify-between border-b border-dark-800 pb-1">
+            <span>🛡️ Kiểm Tra Độ Sẵn Sàng Live:</span>
+            <span id="readinessScore" class="text-emerald-400 font-mono font-extrabold">100% SẴN SÀNG</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-emerald-400">
+            <i class="fa-solid fa-check"></i> <span>Kịch bản 4 phân đoạn chuẩn commercial</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-emerald-400">
+            <i class="fa-solid fa-check"></i> <span>Khóa nhân vật đại diện đồng bộ Veo 3</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-emerald-400">
+            <i class="fa-solid fa-check"></i> <span>Cơ chế Video toàn màn hình đã bật</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-emerald-400">
+            <i class="fa-solid fa-check"></i> <span>Đồng bộ OBS Virtual Camera & Safe-Zone</span>
+          </div>
+        </div>
+
+        <!-- Apply Button -->
+        <button onclick="applyAllToLive()" class="w-full mt-4 py-3 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-400 hover:to-emerald-300 text-dark-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-bolt"></i>
+          <span>ÁP DỤNG NGAY VÀO PHÒNG LIVE</span>
+        </button>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notification Toast -->
+  <div id="studioToast" class="fixed bottom-6 right-6 px-4 py-3 rounded-xl bg-purple-900 border border-purple-400/50 text-white font-bold text-xs shadow-2xl transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2">
+    <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+    <span id="toastMsg">Thông báo</span>
+  </div>
+
+  <script src="mc_renderer.js?v=3.3"></script>
+  <script src="video_store.js?v=3.3"></script>
+  <script src="layout_resolver.js?v=3.3"></script>
+  <script src="studio.js?v=3.3"></script>
+</body>
+</html>

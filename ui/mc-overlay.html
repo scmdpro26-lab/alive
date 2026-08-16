@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Virtual MC - TikTok LIVE Studio & OBS Overlay (v4.0 Pro)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: transparent;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        /* 9:16 Vertical Broadcast Container (Full Viewport Fluid 1080x1920) */
+        .mc-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            overflow: hidden;
+            background: transparent;
+        }
+
+        /* Full Screen Live Video Layer (Veo 3 / Human B-Roll) */
+        video#overlay-live-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 10;
+            display: none;
+        }
+
+        /* High-Definition MC Performer Canvas */
+        canvas#mc-canvas {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 85%;
+            object-fit: contain;
+            z-index: 20;
+        }
+
+        /* Top Brand Bar & Live Badge */
+        .top-live-header {
+            position: absolute;
+            top: 24px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 35;
+            pointer-events: none;
+        }
+
+        .brand-badge {
+            background: rgba(15, 23, 42, 0.90);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            backdrop-filter: blur(12px);
+            padding: 6px 14px;
+            border-radius: 30px;
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #EF4444;
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.6; }
+        }
+
+        /* Floating PIP Corner in Safe-Zone (Top-Right) */
+        .pip-container {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            width: 140px;
+            aspect-ratio: 9/16;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 2px solid #38BDF8;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.8);
+            background: #000;
+            z-index: 35;
+            display: none;
+        }
+        .pip-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* =========================================================
+           LIVE PRODUCT PIN CARD (THẺ GHIM SẢN PHẨM 9:16 CHUẨN LIVE)
+           ========================================================= */
+        .live-pin-card {
+            position: absolute;
+            bottom: 150px;
+            left: 20px;
+            width: 320px;
+            background: rgba(15, 23, 42, 0.94);
+            border: 2px solid #FE2C55;
+            border-radius: 18px;
+            padding: 12px 14px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            box-shadow: 0 16px 40px rgba(254, 44, 85, 0.45);
+            backdrop-filter: blur(16px);
+            z-index: 45;
+            transform: translateX(-400px);
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+        .live-pin-card.active {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .pin-thumbnail-box {
+            position: relative;
+            width: 72px;
+            height: 72px;
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .pin-thumbnail-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .pin-badge-order {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            background: #FE2C55;
+            color: #FFFFFF;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 2px 5px;
+            border-radius: 6px;
+        }
+
+        .pin-info-box {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+            min-width: 0;
+        }
+        .pin-title {
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pin-price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .pin-live-price {
+            color: #FE2C55;
+            font-size: 17px;
+            font-weight: 900;
+        }
+        .pin-base-price {
+            color: #94A3B8;
+            font-size: 11px;
+            text-decoration: line-through;
+            font-weight: 600;
+        }
+        .pin-stock-tag {
+            color: #38BDF8;
+            font-size: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Bottom Safe-Zone Subtitle & Product Hook */
+        .bottom-overlay-card {
+            position: absolute;
+            bottom: 24px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 40;
+            pointer-events: none;
+        }
+
+        /* Smart Dynamic Speech Bubble */
+        .speech-bubble {
+            background: rgba(15, 23, 42, 0.94);
+            border: 2px solid #38BDF8;
+            color: #FFFFFF;
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.45;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+            opacity: 0;
+            transform: translateY(12px);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(14px);
+        }
+        .speech-bubble.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Status & Action Tag */
+        .mc-status-pill {
+            align-self: center;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: #38BDF8;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 16px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Flash Sale & Order Celebration Alert */
+        .celebration-toast {
+            position: absolute;
+            top: 70px;
+            left: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #FF007A 0%, #7928CA 100%);
+            color: #FFFFFF;
+            padding: 12px 18px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 900;
+            text-align: center;
+            box-shadow: 0 8px 35px rgba(255, 0, 122, 0.7);
+            z-index: 50;
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+        .celebration-toast.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    </style>
+</head>
+<body>
+    <div class="mc-container" id="mcContainer">
+        <!-- Top Live Brand Header -->
+        <div class="top-live-header">
+            <div class="brand-badge">
+                <span class="live-dot"></span>
+                <span>SCMD AUTO LIVE 24/7 PRO</span>
+            </div>
+        </div>
+
+        <!-- Full Screen Live Video (Veo 3 / Human Host / Split) -->
+        <video id="overlay-live-video" loop muted playsinline autoplay></video>
+        
+        <!-- Canvas MC Avatar -->
+        <canvas id="mc-canvas" width="600" height="900"></canvas>
+
+        <!-- PIP Corner Card -->
+        <div id="overlay-pip-container" class="pip-container">
+            <video id="overlay-pip-video" loop muted playsinline autoplay></video>
+        </div>
+
+        <!-- LIVE PRODUCT PIN CARD (Ghim Trực Tiếp Trên Luồng Video) -->
+        <div class="live-pin-card" id="overlayPinCard">
+            <div class="pin-thumbnail-box">
+                <span class="pin-badge-order">#1</span>
+                <img id="pinImg" src="/assets/images/polo.jpg" alt="Product">
+            </div>
+            <div class="pin-info-box">
+                <div class="pin-title" id="pinTitle">Áo Polo Thể Thao Cao Cấp</div>
+                <div class="pin-price-row">
+                    <span class="pin-live-price" id="pinLivePrice">194.000đ</span>
+                    <span class="pin-base-price" id="pinBasePrice">299.000đ</span>
+                </div>
+                <div class="pin-stock-tag" id="pinStockTag">🔥 Đang ghim | Chỉ còn 15 chiếc</div>
+            </div>
+        </div>
+
+        <!-- Order Celebration Alert -->
+        <div class="celebration-toast" id="mcCelebration">🎉 VỪA CÓ ĐƠN HÀNG MỚI! FLASH SALE CÒN 3 PHÚT!</div>
+
+        <!-- Bottom Safe Zone Overlay -->
+        <div class="bottom-overlay-card">
+            <div class="speech-bubble" id="mc-speech-bubble">Dạ em chào quý anh chị đang xem livestream ạ!</div>
+            <div class="mc-status-pill" id="mc-action-tag">SCMD LIVE: KHỞI TẠO</div>
+        </div>
+    </div>
+
+    <script src="mc_renderer.js?v=4.0"></script>
+    <script src="video_store.js?v=4.0"></script>
+    <script src="layout_resolver.js?v=4.0"></script>
+    <script src="mc_speech.js?v=4.0"></script>
+    <script>
+        // Init MC renderer in standalone overlay mode
+        const canvas = document.getElementById('mc-canvas');
+        const overlayVideo = document.getElementById('overlay-live-video');
+        const pipContainer = document.getElementById('overlay-pip-container');
+        const pipVideo = document.getElementById('overlay-pip-video');
+        const bubble = document.getElementById('mc-speech-bubble');
+        const tag = document.getElementById('mc-action-tag');
+        const celebrationToast = document.getElementById('mcCelebration');
+        
+        // Pin Card Elements
+        const pinCard = document.getElementById('overlayPinCard');
+        const pinTitle = document.getElementById('pinTitle');
+        const pinLivePrice = document.getElementById('pinLivePrice');
+        const pinBasePrice = document.getElementById('pinBasePrice');
+        const pinStockTag = document.getElementById('pinStockTag');
+        const pinImg = document.getElementById('pinImg');
+
+        const mc = new VirtualMCRenderer(canvas);
+        mc.start();
+
+        let localVideoBlobs = {};
+
+        async function initVideos() {
+            if (typeof getAllVideos === 'function') {
+                try {
+                    const all = await getAllVideos();
+                    Object.keys(all).forEach(k => {
+                        const item = all[k];
+                        if (item && item.blob) {
+                            localVideoBlobs[k] = {
+                                url: URL.createObjectURL(item.blob),
+                                layout: item.meta?.layout || 'FULL_SCREEN',
+                                name: item.meta?.name
+                            };
+                        }
+                    });
+                } catch (e) {
+                    console.warn('[Overlay] IndexedDB video load failed:', e);
+                }
+            }
+        }
+        initVideos();
+
+        // Send Closed-Loop Telemetry Frame ACK to Backend
+        function sendTelemetryAck(productId) {
+            try {
+                fetch('/api/telemetry/frame_ack', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        status: 'PLAYING',
+                        product_id: productId || 'GLOBAL',
+                        timestamp: Date.now()
+                    })
+                }).catch(() => {});
+            } catch(e) {}
+        }
+
+        // Single Layout Application via LiveLayoutEngine
+        function renderOverlay(state) {
+            mc.updateState(state);
+
+            LiveLayoutEngine.apply({
+                canvasEl: canvas,
+                videoEl: overlayVideo,
+                pipContainer: pipContainer,
+                pipVideoEl: pipVideo,
+                bubbleEl: bubble,
+                tagEl: tag
+            }, state, localVideoBlobs);
+
+            // Render Live Product Pin Card
+            if (state.pinned_product) {
+                const p = state.pinned_product;
+                pinTitle.innerText = p.name || 'Sản phẩm Hot';
+                pinLivePrice.innerText = `${(p.price_vnd || p.price || 0).toLocaleString('vi-VN')}đ`;
+                pinBasePrice.innerText = `${(p.base_price_vnd || 0).toLocaleString('vi-VN')}đ`;
+                pinStockTag.innerText = p.is_flash_sale 
+                    ? `⚡ FLASH SALE -${p.discount_percent}% | Còn ${p.stock} chiếc`
+                    : `🔥 Đang ghim | Chỉ còn ${p.stock} chiếc`;
+                if (p.thumbnail_url) {
+                    pinImg.src = p.thumbnail_url;
+                }
+                pinCard.classList.add('active');
+            } else {
+                pinCard.classList.remove('active');
+            }
+
+            // Subtitle & Speech Sync
+            if (state.current_segment_script) {
+                bubble.innerText = state.current_segment_script;
+                bubble.classList.add('active');
+                if (typeof LiveSpeechEngine !== 'undefined') {
+                    LiveSpeechEngine.speak(state.current_segment_script);
+                }
+            } else if (state.assistant_state === 'SPEAKING') {
+                const spk = `${state.product_name}: Ưu đãi giảm ${state.discount_percent}%, săn ngay nhé!`;
+                bubble.innerText = spk;
+                bubble.classList.add('active');
+                if (typeof LiveSpeechEngine !== 'undefined') {
+                    LiveSpeechEngine.speak(spk);
+                }
+            }
+
+            // Tag status
+            if (tag) {
+                tag.innerText = `${state.operating_mode || 'AUTO'} | ${state.current_segment_title || state.mc_state || 'LIVE'}`;
+            }
+
+            // Celebration trigger
+            if (state.current_mc_action_type === 'CELEBRATE' || state.mc_state === 'CELEBRATING') {
+                celebrationToast.classList.add('show');
+                setTimeout(() => celebrationToast.classList.remove('show'), 4000);
+            }
+
+            // Acknowledge visual frame render
+            sendTelemetryAck(state.current_product_id);
+        }
+
+        async function pollOverlayState() {
+            try {
+                const res = await fetch('/api/state');
+                if (res.ok) {
+                    const data = await res.json();
+                    renderOverlay(data);
+                }
+            } catch (err) {}
+        }
+
+        setInterval(pollOverlayState, 300);
+        pollOverlayState();
+    </script>
+</body>
+</html>
