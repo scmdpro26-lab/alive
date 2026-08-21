@@ -2,7 +2,7 @@
 Mock OBS Adapter for offline testing and verification.
 """
 
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 import logging
 
 from autolive.integrations.obs.base_client import OBSClientInterface

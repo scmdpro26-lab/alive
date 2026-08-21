@@ -3,8 +3,8 @@ WebSocket Hub for Real-time Dashboard Streaming.
 Broadcasts ShowState updates, Action Inspector events, and TikTok Live feed to Web UI.
 """
 
-import asyncio
 import json
+import time
 from typing import Set, Any, Dict
 import logging
 
@@ -50,12 +50,14 @@ class WebSocketHub:
 
     async def on_event_received(self, event: NormalizedEvent) -> None:
         """Invoked on every event published to EventBus."""
+        evt_type = event.event_type.value if hasattr(event.event_type, "value") else str(event.event_type)
+        src = event.source.value if hasattr(getattr(event, "source", None), "value") else str(getattr(event, "source", "SYSTEM"))
         self._recent_events.append({
-            "event_id": event.event_id,
-            "event_type": event.event_type.value,
-            "source": event.source.value,
-            "payload": event.payload,
-            "occurred_at": event.occurred_at,
+            "event_id": getattr(event, "event_id", "evt_unknown"),
+            "event_type": evt_type,
+            "source": src,
+            "payload": getattr(event, "payload", {}),
+            "occurred_at": getattr(event, "occurred_at", time.time()),
         })
         if len(self._recent_events) > 50:
             self._recent_events.pop(0)
@@ -64,10 +66,10 @@ class WebSocketHub:
         await self.broadcast({
             "type": "EVENT_STREAM",
             "event": {
-                "event_id": event.event_id,
-                "event_type": event.event_type.value,
-                "source": event.source.value,
-                "payload": event.payload,
+                "event_id": getattr(event, "event_id", "evt_unknown"),
+                "event_type": evt_type,
+                "source": src,
+                "payload": getattr(event, "payload", {}),
             },
             "state": get_show_state_dto(),
             "inspector": get_action_inspector_dto(),

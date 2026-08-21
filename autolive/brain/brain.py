@@ -12,7 +12,7 @@ from autolive.domain.state.show_state import ShowState
 from autolive.domain.products.product import Product
 from autolive.infrastructure.event_bus import EventBus
 from autolive.execution.gateway import ExecutionGateway
-from autolive.brain.context.context_engine import ContextEngine, LiveContext
+from autolive.brain.context.context_engine import ContextEngine
 from autolive.brain.intent.intent_engine import IntentEngine, ClassifiedIntent
 from autolive.brain.planner.response_planner import ResponsePlanner
 from autolive.brain.policy.policy_engine import PolicyEngine

@@ -3,8 +3,6 @@ Show Engine: Orchestrates live session states and mode transitions.
 Sole writer to ShowSlice in ShowState (Invariant A2).
 """
 
-from typing import Optional
-import time
 import logging
 
 from autolive.domain.state.show_state import ShowState, ShowMode, LiveStatus
@@ -42,10 +40,10 @@ class ShowEngine:
 
     def set_autonomous_mode(self, state: ShowState) -> ShowState:
         """Fallback to autonomous timeline mode on network disconnect (GS-07)."""
-        logger.warning(f"ShowEngine entering AUTONOMOUS_TIMELINE mode")
+        logger.warning("ShowEngine entering AUTONOMOUS_TIMELINE mode")
         return state.with_show_update(show_mode=ShowMode.AUTONOMOUS_TIMELINE)
 
     def set_degraded_state(self, state: ShowState) -> ShowState:
         """Mark show state as DEGRADED on OBS disconnect (GS-08)."""
-        logger.warning(f"ShowEngine entering DEGRADED state")
+        logger.warning("ShowEngine entering DEGRADED state")
         return state.with_show_update(live_status=LiveStatus.DEGRADED)

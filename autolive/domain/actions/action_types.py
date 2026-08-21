@@ -11,6 +11,25 @@ class ActionDomain(str, Enum):
     OBS = "OBS"
     SCENE = "SCENE"
     UI = "UI"
+    COMMERCE = "COMMERCE"
+
+
+class AudioBusType(str, Enum):
+    VIDEO = "VIDEO"
+    MC = "MC"
+    MUSIC = "MUSIC"
+    SFX = "SFX"
+    AMBIENT = "AMBIENT"
+    MASTER = "MASTER"
+
+
+class AudioFocusState(str, Enum):
+    GRANTED = "GRANTED"
+    QUEUED = "QUEUED"
+    DUCKED = "DUCKED"
+    PREEMPTED = "PREEMPTED"
+    DENIED = "DENIED"
+    RELEASED = "RELEASED"
 
 
 class AudioPriority(IntEnum):
@@ -18,12 +37,17 @@ class AudioPriority(IntEnum):
     Priority rankings (Lower number = Higher priority).
     Never invert these rankings.
     """
+    EMERGENCY = 0           # Dừng khẩn cấp
     CRITICAL_ORDER = 1      # Ngắt tất cả hành động thấp hơn
+    VIDEO_SPEECH = 1        # Video có lời nói (đồng cấp CRITICAL_ORDER)
     MAJOR_GIFT = 2          # Ngắt priority 3-10
     TTS_INTERACTIVE = 3     # Queue nếu 1-2 đang chạy
+    COMMENT_REPLY = 3       # Trả lời bình luận
     TTS_TIMELINE = 4        # Pause khi 1-3 xuất hiện
     SOCIAL_CHIME = 5        # Chống spam
     LIKE_EFFECT = 6         # Có thể drop
+    VIDEO_BROLL = 7         # Video b-roll nền
+    BGM_ATMOSPHERE = 8      # Nhạc nền không lời
     BGM_DUCK = 10           # Ducking volume
 
 

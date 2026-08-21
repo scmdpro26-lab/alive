@@ -1,7 +1,7 @@
 """
-Soak Testing Simulation:
-Validates platform resilience, zero memory leaks, bounded queues,
-and deterministic arbitration stability under high event loads.
+Burst Load Simulation Test:
+Validates pipeline throughput, zero orphaned arbitrator locks,
+bounded memory, and deterministic arbitration stability under high event loads.
 """
 
 import asyncio
@@ -25,9 +25,9 @@ from autolive.engines.show_engine import ShowEngine
 from autolive.brain.brain import LiveBrain
 
 
-class TestSoakSimulation(unittest.IsolatedAsyncioTestCase):
+class TestBurstLoadSimulation(unittest.IsolatedAsyncioTestCase):
 
-    async def test_soak_simulation_1000_events(self):
+    async def test_burst_simulation_1000_events(self):
         """
         Runs 1,000 rapid randomized live events through the full pipeline.
         Verifies:
@@ -40,7 +40,7 @@ class TestSoakSimulation(unittest.IsolatedAsyncioTestCase):
         state = ShowState()
 
         product_engine = ProductEngine()
-        show_engine = ShowEngine("SOAK_SESSION_01")
+        show_engine = ShowEngine("BURST_SESSION_01")
 
         p1 = Product(
             product_id="SKU_P1",
@@ -53,7 +53,7 @@ class TestSoakSimulation(unittest.IsolatedAsyncioTestCase):
         state = show_engine.start_show(state)
         state = product_engine.set_active_product("SKU_P1", state)
 
-        # Ultra-fast mock executors for soak throughput test
+        # Ultra-fast mock executors for burst throughput test
         audio_exec = FakeAudioExecutor(default_duration_s=0.001)
         mc_exec = FakeMCExecutor(default_duration_s=0.001)
         obs_exec = FakeOBSExecutor()
@@ -98,7 +98,3 @@ class TestSoakSimulation(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(active_owners, dict)
 
         await event_bus.close()
-
-
-if __name__ == "__main__":
-    unittest.main()

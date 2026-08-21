@@ -10,7 +10,6 @@ import logging
 from autolive.domain.actions.action_types import (
     ActionDomain,
     AudioPriority,
-    ActionVerdict,
     ActionLifecycleState,
 )
 from autolive.domain.actions.action_request import ActionRequest
@@ -19,6 +18,7 @@ from autolive.domain.state.show_state import ShowState
 from autolive.director.priority import PriorityEvaluator
 from autolive.director.resume_queue import PriorityResumeQueue
 from autolive.director.arbitration import ActuatorArbitrator
+from autolive.director.audio_director import AudioDirector
 
 logger = logging.getLogger(__name__)
 
@@ -27,16 +27,53 @@ class LiveDirector:
     """
     The Single Gatekeeper of the AI Auto Live Commerce Platform.
     Enforces action arbitration, single actuator ownership, priority preemption,
-    and priority-based resumption.
+    priority-based resumption, and bounded memory caching (Anti-Leak Eviction).
     """
 
-    def __init__(self):
+    def __init__(
+        self,
+        cache_ttl_s: float = 120.0,
+        max_cache_size: int = 2000,
+        audio_director: Optional[AudioDirector] = None,
+    ):
         self._arbitrator = ActuatorArbitrator()
         self._resume_queues: Dict[ActionDomain, PriorityResumeQueue] = {
             domain: PriorityResumeQueue() for domain in ActionDomain
         }
-        self._decisions_cache: Dict[str, ActionDecision] = {}
-        self._completed_actions: Dict[str, float] = {}  # action_id -> completed_at (for idempotency)
+        self.audio_director: AudioDirector = audio_director or AudioDirector()
+        self._cache_ttl_s = cache_ttl_s
+        self._max_cache_size = max_cache_size
+        # action_id -> (ActionDecision, inserted_at)
+        self._decisions_cache: Dict[str, tuple[ActionDecision, float]] = {}
+        # action_id -> completed_at (for idempotency deduplication)
+        self._completed_actions: Dict[str, float] = {}
+
+    def _prune_caches(self, now: float) -> None:
+        """Evicts expired decision and completion records to maintain strictly bounded memory."""
+        # 1. Prune expired decisions by TTL
+        expired_decisions = [aid for aid, (_, ts) in self._decisions_cache.items() if now - ts > self._cache_ttl_s]
+        for aid in expired_decisions:
+            self._decisions_cache.pop(aid, None)
+
+        # 2. Prune expired completed actions by TTL
+        expired_completed = [aid for aid, ts in self._completed_actions.items() if now - ts > self._cache_ttl_s]
+        for aid in expired_completed:
+            self._completed_actions.pop(aid, None)
+
+        # 3. Enforce maximum capacity bounds (FIFO eviction for oldest excess items)
+        while len(self._decisions_cache) > self._max_cache_size:
+            oldest_key = next(iter(self._decisions_cache))
+            self._decisions_cache.pop(oldest_key, None)
+
+        while len(self._completed_actions) > self._max_cache_size:
+            oldest_key = next(iter(self._completed_actions))
+            self._completed_actions.pop(oldest_key, None)
+
+    def _record_decision(self, action_id: str, decision: ActionDecision) -> ActionDecision:
+        now = time.time()
+        self._decisions_cache[action_id] = (decision, now)
+        self._prune_caches(now)
+        return decision
 
     def request_action(
         self,
@@ -51,14 +88,27 @@ class LiveDirector:
         # Idempotency Check (Invariant A7)
         if action.action_id in self._decisions_cache:
             logger.debug(f"Returning cached decision for action {action.action_id}")
-            return self._decisions_cache[action.action_id]
-
-        if priority_bypass:
-            action.priority_bypass = True
+            return self._decisions_cache[action.action_id][0]
 
         # Lifecycle transition: CREATED -> REQUESTED
         if action.lifecycle_state == ActionLifecycleState.CREATED:
             action.transition_to(ActionLifecycleState.REQUESTED)
+
+        # Invariant 7 / A6: Enforce priority_bypass constraint strictly at runtime
+        if priority_bypass or action.priority_bypass:
+            if action.action_type not in ("EMERGENCY_STOP", "OPERATOR_MANUAL_OVERRIDE"):
+                logger.error(
+                    f"⛔ Security Violation (Invariant A6): priority_bypass rejected for action_type='{action.action_type}'. "
+                    "Only EMERGENCY_STOP and OPERATOR_MANUAL_OVERRIDE are permitted to assert priority_bypass."
+                )
+                action.transition_to(ActionLifecycleState.REJECTED)
+                decision = ActionDecision.rejected(
+                    action_id=action.action_id,
+                    reason=f"Security Violation: priority_bypass is forbidden for action_type '{action.action_type}' (Invariant A6)",
+                    trace_context=action.trace_context,
+                )
+                return self._record_decision(action.action_id, decision)
+            action.priority_bypass = True
 
         # 1. TTL Check (Invariant 9, GS-06)
         if action.is_expired:
@@ -69,8 +119,7 @@ class LiveDirector:
                 reason=f"Action expired: TTL {action.ttl_seconds}s exceeded",
                 trace_context=action.trace_context,
             )
-            self._decisions_cache[action.action_id] = decision
-            return decision
+            return self._record_decision(action.action_id, decision)
 
         # 2. Preconditions Check (Invariant A5, GS-04)
         if state is not None and not action.evaluate_preconditions(state):
@@ -82,8 +131,7 @@ class LiveDirector:
                 reason=f"Precondition check failed: {reason}",
                 trace_context=action.trace_context,
             )
-            self._decisions_cache[action.action_id] = decision
-            return decision
+            return self._record_decision(action.action_id, decision)
 
         # 3. Actuator Arbitration (Invariants 7, 8, GS-01, GS-02, GS-05, GS-14)
         domain = action.domain
@@ -93,13 +141,22 @@ class LiveDirector:
             # Actuator is free -> EXECUTE_NOW
             action.transition_to(ActionLifecycleState.EXECUTING)
             self._arbitrator.set_active_action(action)
+            if domain == ActionDomain.AUDIO:
+                bus_name = action.payload.get("bus", "MC")
+                from autolive.domain.actions.action_types import AudioBusType
+                bus_type = getattr(AudioBusType, str(bus_name).upper(), AudioBusType.MC)
+                self.audio_director.request_focus(
+                    request_id=action.action_id,
+                    bus=bus_type,
+                    priority=action.priority,
+                    source=action.action_type,
+                )
             decision = ActionDecision.execute_now(
                 action_id=action.action_id,
                 reason=f"Actuator '{domain.value}' is available",
                 trace_context=action.trace_context,
             )
-            self._decisions_cache[action.action_id] = decision
-            return decision
+            return self._record_decision(action.action_id, decision)
 
         # Actuator is currently busy -> Check Preemption
         if PriorityEvaluator.can_preempt(action, active_action):
@@ -115,6 +172,16 @@ class LiveDirector:
 
             action.transition_to(ActionLifecycleState.EXECUTING)
             self._arbitrator.set_active_action(action)
+            if domain == ActionDomain.AUDIO:
+                bus_name = action.payload.get("bus", "MC")
+                from autolive.domain.actions.action_types import AudioBusType
+                bus_type = getattr(AudioBusType, str(bus_name).upper(), AudioBusType.MC)
+                self.audio_director.request_focus(
+                    request_id=action.action_id,
+                    bus=bus_type,
+                    priority=action.priority,
+                    source=action.action_type,
+                )
 
             decision = ActionDecision.interrupt_and_execute(
                 action_id=action.action_id,
@@ -122,8 +189,7 @@ class LiveDirector:
                 reason=f"Preempted active action '{active_action.action_id}' on domain '{domain.value}'",
                 trace_context=action.trace_context,
             )
-            self._decisions_cache[action.action_id] = decision
-            return decision
+            return self._record_decision(action.action_id, decision)
 
         # Cannot preempt: Check if low-priority drop or queue
         if action.priority >= AudioPriority.LIKE_EFFECT and not action.resumable:
@@ -133,8 +199,7 @@ class LiveDirector:
                 reason=f"Low-priority action dropped under load on domain '{domain.value}'",
                 trace_context=action.trace_context,
             )
-            self._decisions_cache[action.action_id] = decision
-            return decision
+            return self._record_decision(action.action_id, decision)
 
         if action.resumable:
             # Place in resume queue
@@ -145,8 +210,7 @@ class LiveDirector:
                 reason=f"Queued behind active action '{active_action.action_id}' on domain '{domain.value}'",
                 trace_context=action.trace_context,
             )
-            self._decisions_cache[action.action_id] = decision
-            return decision
+            return self._record_decision(action.action_id, decision)
 
         # Non-resumable cannot preempt
         action.transition_to(ActionLifecycleState.REJECTED)
@@ -155,8 +219,7 @@ class LiveDirector:
             reason=f"Cannot preempt active action '{active_action.action_id}' and action is non-resumable",
             trace_context=action.trace_context,
         )
-        self._decisions_cache[action.action_id] = decision
-        return decision
+        return self._record_decision(action.action_id, decision)
 
     def notify_action_complete(
         self,
@@ -188,7 +251,11 @@ class LiveDirector:
             active.transition_to(ActionLifecycleState.COMPLETED)
 
         self._arbitrator.release_active_action(domain, action_id)
-        self._completed_actions[action_id] = time.time()
+        if domain == ActionDomain.AUDIO:
+            self.audio_director.release_focus(action_id)
+        now = time.time()
+        self._completed_actions[action_id] = now
+        self._prune_caches(now)
 
         logger.info(f"Action {action_id} completed on domain {domain.value}")
 
@@ -219,6 +286,8 @@ class LiveDirector:
             if active and active.action_id == action_id:
                 active.transition_to(ActionLifecycleState.CANCELLED)
                 self._arbitrator.release_active_action(dom, action_id)
+                if dom == ActionDomain.AUDIO:
+                    self.audio_director.release_focus(action_id)
                 logger.info(f"Cancelled active action {action_id} on domain {dom.value}: {reason}")
                 return True
 
@@ -226,6 +295,8 @@ class LiveDirector:
             removed = self._resume_queues[dom].remove(action_id)
             if removed:
                 removed.transition_to(ActionLifecycleState.CANCELLED)
+                if dom == ActionDomain.AUDIO:
+                    self.audio_director.release_focus(action_id)
                 logger.info(f"Cancelled queued action {action_id} from resume queue on domain {dom.value}: {reason}")
                 return True
 
@@ -239,6 +310,9 @@ class LiveDirector:
         """
         logger.warning("EMERGENCY STOP TRIGGERED IN LIVE DIRECTOR")
         cancelled_ids = []
+
+        # Emergency mute all audio buses
+        self.audio_director.emergency_mute_all()
 
         # Cancel active actions
         for act in self._arbitrator.clear_all():

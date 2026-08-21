@@ -32,6 +32,10 @@ class OBSWebSocketAdapter(OBSClientInterface):
     def is_connected(self) -> bool:
         return self._connected and self._client is not None
 
+    @property
+    def current_scene(self) -> str:
+        return self._current_scene
+
     async def connect(self, host: Optional[str] = None, port: Optional[int] = None, password: Optional[str] = None) -> bool:
         if host:
             self.host = host
@@ -73,14 +77,23 @@ class OBSWebSocketAdapter(OBSClientInterface):
         if self._client:
             try:
                 self._client.disconnect()
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug(f"Error disconnecting OBS WebSocket client: {e}")
         self._client = None
         self._connected = False
         logger.info("OBS Studio disconnected")
 
     async def set_current_program_scene(self, scene_name: str) -> bool:
-        self._current_scene = scene_name
+        alias_map = {
+            "SCENE_MAIN": "LIVE_MAIN",
+            "SCENE_BROLL": "PRODUCT_DETAIL",
+            "SCENE_TRYON": "PRODUCT_DETAIL",
+            "SCENE_CTA": "FLASH_SALE",
+            "MAIN": "LIVE_MAIN",
+            "BROLL": "PRODUCT_DETAIL",
+        }
+        effective_scene = alias_map.get(scene_name, scene_name)
+        self._current_scene = effective_scene
         if not self.is_connected:
             return False
 
@@ -88,10 +101,10 @@ class OBSWebSocketAdapter(OBSClientInterface):
 
         def _switch():
             try:
-                self._client.set_current_program_scene(scene_name)
+                self._client.set_current_program_scene(effective_scene)
                 return True
             except Exception as e:
-                logger.error(f"Failed to switch OBS scene to '{scene_name}': {e}")
+                logger.error(f"Failed to switch OBS scene to '{effective_scene}': {e}")
                 return False
 
         return await loop.run_in_executor(None, _switch)
@@ -106,7 +119,8 @@ class OBSWebSocketAdapter(OBSClientInterface):
             try:
                 res = self._client.get_current_program_scene()
                 return getattr(res, "current_program_scene_name", self._current_scene)
-            except Exception:
+            except Exception as e:
+                logger.debug(f"Error getting OBS current program scene: {e}")
                 return self._current_scene
 
         return await loop.run_in_executor(None, _get)
@@ -186,3 +200,99 @@ class OBSWebSocketAdapter(OBSClientInterface):
             return False
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, lambda: (self._client.stop_stream() or True))
+
+    async def start_virtual_cam(self) -> bool:
+        """Start OBS Virtual Camera automatically for TikTok Studio."""
+        if not self.is_connected:
+            return False
+        loop = asyncio.get_event_loop()
+
+        def _start_cam():
+            try:
+                if hasattr(self._client, "get_virtual_cam_status"):
+                    status = self._client.get_virtual_cam_status()
+                    if getattr(status, "output_active", False):
+                        return True
+                if hasattr(self._client, "start_virtual_cam"):
+                    self._client.start_virtual_cam()
+                return True
+            except Exception as e:
+                # Code 500 usually means it's already running
+                if "500" in str(e) or "already" in str(e).lower():
+                    return True
+                logger.warning(f"Could not start OBS Virtual Camera: {e}")
+                return False
+
+        return await loop.run_in_executor(None, _start_cam)
+
+    async def stop_virtual_cam(self) -> bool:
+        """Stop OBS Virtual Camera."""
+        if not self.is_connected:
+            return False
+        loop = asyncio.get_event_loop()
+
+        def _stop_cam():
+            try:
+                if hasattr(self._client, "stop_virtual_cam"):
+                    self._client.stop_virtual_cam()
+                return True
+            except Exception as e:
+                logger.warning(f"Could not stop OBS Virtual Camera: {e}")
+                return False
+
+        return await loop.run_in_executor(None, _stop_cam)
+
+    async def refresh_browser_source(self, source_name: str = "SCMD_AI_MC_OVERLAY") -> bool:
+        """Forces OBS Browser Source to refresh cache and reload immediately."""
+        if not self.is_connected:
+            return False
+        loop = asyncio.get_event_loop()
+
+        def _refresh():
+            try:
+                if hasattr(self._client, "press_input_properties_button"):
+                    self._client.press_input_properties_button(source_name, "refreshnocache")
+                return True
+            except Exception as e:
+                logger.warning(f"Could not refresh OBS Browser Source '{source_name}': {e}")
+                return False
+
+        return await loop.run_in_executor(None, _refresh)
+
+    async def fit_browser_source_to_canvas(self, source_name: str = "SCMD_AI_MC_OVERLAY") -> bool:
+        """Ensures the Browser Source is precisely 1080x1920 with 0 margins across all scenes."""
+        if not self.is_connected:
+            return False
+        loop = asyncio.get_event_loop()
+
+        def _fit():
+            try:
+                # 1. Update Input settings
+                self._client.set_input_settings(source_name, {
+                    "width": 1080,
+                    "height": 1920,
+                    "fps": 60,
+                    "restart_when_active": False
+                }, overlay=True)
+
+                # 2. Update Scene Item Transforms across standard scenes
+                scenes = ["LIVE_MAIN", "PRODUCT_DETAIL", "FLASH_SALE", "COUNTDOWN"]
+                for sc in scenes:
+                    try:
+                        item_id = self._client.get_scene_item_id(sc, source_name).scene_item_id
+                        self._client.set_scene_item_transform(sc, item_id, {
+                            "positionX": 0.0,
+                            "positionY": 0.0,
+                            "scaleX": 1.0,
+                            "scaleY": 1.0,
+                            "boundsType": "OBS_BOUNDS_NONE",
+                            "alignment": 5
+                        })
+                    except Exception:
+                        pass
+                return True
+            except Exception as e:
+                logger.warning(f"Could not fit browser source '{source_name}' to canvas: {e}")
+                return False
+
+        return await loop.run_in_executor(None, _fit)

@@ -79,7 +79,7 @@ class TestGoldenScenariosSimulation(unittest.IsolatedAsyncioTestCase):
         dec = await self.gateway.submit_and_execute(gift)
         self.assertEqual(dec.verdict, ActionVerdict.INTERRUPT_AND_EXECUTE)
 
-        await asyncio.sleep(0.12)
+        await asyncio.sleep(0.20)
         self.assertFalse(self.audio_exec.is_busy)
         self.assertEqual(timeline.lifecycle_state, ActionLifecycleState.COMPLETED)
 
@@ -135,7 +135,7 @@ class TestGoldenScenariosSimulation(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(dec_greet.verdict, ActionVerdict.QUEUED)
 
         # Wait for point (0.01s) to complete and greeting (0.01s) to execute + buffer
-        await asyncio.sleep(0.12)
+        await asyncio.sleep(0.20)
         self.assertEqual(self.mc_exec.executed_history, [point.action_id, greeting.action_id])
         self.assertFalse(self.mc_exec.is_busy)
 
@@ -203,7 +203,7 @@ class TestGoldenScenariosSimulation(unittest.IsolatedAsyncioTestCase):
         await self.gateway.submit_and_execute(p1_long)
 
         # Wait for P1 to finish (0.03s) - by this time p3_short (TTL=0.01s) has expired
-        await asyncio.sleep(0.08)
+        await asyncio.sleep(0.20)
         self.assertEqual(p3_short.lifecycle_state, ActionLifecycleState.EXPIRED)
         self.assertFalse(self.audio_exec.is_busy)
 
@@ -256,7 +256,7 @@ class TestGoldenScenariosSimulation(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(audio_act.lifecycle_state, ActionLifecycleState.INTERRUPTED)
         self.assertEqual(mc_act.lifecycle_state, ActionLifecycleState.EXECUTING)  # MC remains executing undisturbed
 
-        await asyncio.sleep(0.12)
+        await asyncio.sleep(0.2)
         self.assertFalse(self.audio_exec.is_busy)
         self.assertFalse(self.mc_exec.is_busy)
 

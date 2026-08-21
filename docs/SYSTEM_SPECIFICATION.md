@@ -4,10 +4,11 @@
 
 ### Nền tảng tự động vận hành livestream bán hàng với MC ảo, AI Live Assistant, OBS và TikTok
 
-**Phiên bản:** 1.0  
-**Trạng thái:** System Architecture Specification  
+**Phiên bản:** 4.1.0  
+**Cập nhật lần cuối:** 2026-08-16  
+**Trạng thái:** System Architecture Specification (Production Baseline)  
 **Mục tiêu:** Làm tài liệu chuẩn để thiết kế, phát triển, review và nghiệm thu toàn bộ phần mềm Auto Live.  
-**Nguyên tắc:** Không viết lại hệ thống hiện hữu một cách tùy tiện; ưu tiên tái sử dụng và kết nối các thành phần đã có.
+**Nguyên tắc:** Không viết lại hệ thống hiện hữu một cách tùy tiện; ưu tiên tái sử dụng và kết nối các thành phần đã có; Cải tiến không cải lùi.
 
 ---
 
@@ -2171,3 +2172,30 @@ Và:
 **OBS trình diễn.**
 
 Đây là ranh giới kiến trúc cần được giữ nguyên trong toàn bộ quá trình phát triển.
+ 
+---
+ 
+# 14. PHỤ LỤC KIẾN TRÚC BỔ SUNG (VERSION 4.1.0)
+ 
+ Phiên bản 4.1.0 mở rộng kiến trúc với 5 thành phần tự động hóa hướng tới trải nghiệm "Zero-Friction" cho người bán hàng:
+ 
+ ## 14.1. Pre-Flight Checklist Subsystem
+ - **Endpoint:** `GET /api/preflight/check`
+ - **Nguyên lý:** Kiểm tra trạng thái sẵn sàng của 5 thành phần (OBS WebSocket, Pinned Product, Timeline Segments, Server State, Product Queue) theo dạng Read-Only (Non-Destructive) trước khi người dùng phát sóng.
+ 
+ ## 14.2. Flash Sale Scheduler Subsystem
+ - **Thành phần:** `FlashSaleTimerConfig` và coroutine `_run_flash_sale_loop()` trong `TimelineEngine`.
+ - **Priority Level:** Priority 4 (`AudioPriority.TTS_TIMELINE`) gửi qua `LiveDirector` — đảm bảo không làm gián đoạn câu trả lời Q&A (Priority 3) hay âm thanh chúc mừng đơn (Priority 1).
+ 
+ ## 14.3. Anti-Repeat Script Scrambler
+ - **Thành phần:** `GeneratedSegment.script_variants` (3 biến thể per segment) và `TimelineEngine._pick_script()`.
+ - **Mục tiêu:** Ngăn chặn thuật toán TikTok AI nhận diện phòng live phát lại nội dung video lặp (duplicate detection).
+ 
+ ## 14.4. Closed-Loop OBS Scene Auto-Switch
+ - **Thành phần:** `TimelineSegment.obs_scene_name` và `obs_scene_callback` trong `TimelineEngine`.
+ - **Ranh giới:** Callback bất đồng bộ được inject từ `SystemContainer` — không kéo dependency trực tiếp của `OBSClient` vào domain timeline core.
+ 
+ ## 14.5. Multi-Product Sequencer Engine
+ - **Thành phần:** `ProductSequencer` (`autolive/engines/product_sequencer.py`).
+ - **Cơ chế:** Kết nối `ProductQueueEngine.rotate_to_next_product()` (được bảo vệ bởi State Machine FSM) với `CampaignGenerator` để tự động chuyển sản phẩm, nạp kịch bản mới và ghim giỏ hàng định kỳ mà không cần can thiệp thủ công.
+

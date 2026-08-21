@@ -11,6 +11,7 @@ from autolive.domain.actions.action_request import ActionRequest
 from autolive.domain.actions.preconditions import ProductPrecondition
 from autolive.brain.intent.intent_types import IntentType, ClassifiedIntent
 from autolive.brain.context.context_engine import LiveContext
+from autolive.brain.advisory.advisory_engine import AdvisoryEngine
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +21,9 @@ class ResponsePlanner:
     Translates semantic intent + real-time context into a synchronized bundle of ActionRequests.
     """
 
+    def __init__(self, advisory_engine: Optional[AdvisoryEngine] = None):
+        self.advisory_engine = advisory_engine or AdvisoryEngine()
+
     def plan_actions(self, intent: ClassifiedIntent, context: LiveContext) -> List[ActionRequest]:
         actions: List[ActionRequest] = []
         product = context.active_product
@@ -27,8 +31,8 @@ class ResponsePlanner:
 
         # 1. ORDER CELEBRATION (Priority 1)
         if intent.intent_type == IntentType.ORDER_CELEBRATION:
-            user_name = intent.entities.get("user_name", "quý khách")
-            prod_name = intent.entities.get("product_name", product.name if product else "sản phẩm")
+            user_name = intent.entities.get("user_name") or "quý khách"
+            prod_name = intent.entities.get("product_name") or (product.name if product else "sản phẩm")
             text = f"Tuyệt vời! Chúc mừng {user_name} đã chốt đơn thành công {prod_name} ạ!"
 
             # Action 1: Order SFX / Audio Announcement
@@ -54,8 +58,8 @@ class ResponsePlanner:
 
         # 2. MAJOR GIFT REACTION (Priority 2)
         elif intent.intent_type == IntentType.MAJOR_GIFT_REACTION:
-            user_name = intent.entities.get("user_name", "bạn")
-            gift_name = intent.entities.get("gift_name", "món quà")
+            user_name = intent.entities.get("user_name") or "bạn"
+            gift_name = intent.entities.get("gift_name") or "món quà"
             text = f"Cảm ơn {user_name} đã gửi tặng {gift_name} cực kỳ giá trị ủng hộ shop nha!"
 
             actions.append(
@@ -119,7 +123,7 @@ class ResponsePlanner:
                     text = f"Dạ size {requested_size} hiện đang tạm hết, anh chị tham khảo các size khác giúp em nhé!"
             else:
                 if context.stock > 0:
-                    text = f"Dạ sản phẩm hiện còn sẵn hàng đầy đủ size số, các bác nhanh tay bấm đặt hàng nha!"
+                    text = "Dạ sản phẩm hiện còn sẵn hàng đầy đủ size số, các bác nhanh tay bấm đặt hàng nha!"
                 else:
                     text = "Dạ sản phẩm này vừa tạm hết hàng, shop đang cập nhật thêm lô mới ạ!"
 
@@ -140,7 +144,7 @@ class ResponsePlanner:
 
         # 5. PURCHASE INTENT (Priority 3)
         elif intent.intent_type == IntentType.PURCHASE_INTENT:
-            user_name = intent.entities.get("user_name", "anh chị")
+            user_name = intent.entities.get("user_name") or "anh chị"
             text = f"Dạ {user_name} bấm vào biểu tượng giỏ hàng ở góc dưới bên trái màn hình để chọn màu và size nha!"
             actions.append(
                 ActionRequest.create(
@@ -152,9 +156,111 @@ class ResponsePlanner:
                 )
             )
 
-        # 6. SOCIAL & GIFT RESPONSES (Priority 5)
+        # 6. AI DYNAMIC ADVISORY CONSULTATION (Priority 3 - AI Dynamic Brain 2.0)
+        elif intent.intent_type == IntentType.ADVISORY_QUERY:
+            user_name = intent.entities.get("user_name") or "quý khách"
+            query = intent.entities.get("query", "")
+            advisory_res = self.advisory_engine.consult(query, user_name, product)
+
+            if advisory_res:
+                preconditions = []
+                if current_prod_id:
+                    preconditions.append(ProductPrecondition(expected_product_id=current_prod_id))
+
+                # Audio Action: Voice Advisory
+                actions.append(
+                    ActionRequest.create(
+                        action_type="TTS_ADVISORY_ANSWER",
+                        domain=ActionDomain.AUDIO,
+                        priority=AudioPriority.TTS_INTERACTIVE,
+                        payload={"text": advisory_res.answer, "duration_s": 0.03},
+                        preconditions=preconditions,
+                        trace_context=intent.trace_context,
+                    )
+                )
+                # MC Action: Point cart gesture
+                actions.append(
+                    ActionRequest.create(
+                        action_type="POINT_CART",
+                        domain=ActionDomain.MC,
+                        priority=AudioPriority.TTS_INTERACTIVE,
+                        payload={"expression": "SMILE", "duration_s": 0.03},
+                        trace_context=intent.trace_context,
+                    )
+                )
+
+        # 7. PRODUCT PIN SYNC (Priority 2 / High Priority Commercial Transition)
+        elif intent.intent_type == IntentType.PRODUCT_PIN_SYNC:
+            prod_name = intent.entities.get("product_name") or (product.name if product else "sản phẩm siêu hot")
+            price_val = intent.entities.get("price") or (context.price if product else 0.0)
+            price_str = f"{int(price_val):,}đ".replace(",", ".") if price_val > 0 else "giá cực ưu đãi"
+            
+            text = f"Shop vừa ghim siêu phẩm {prod_name} giá chỉ {price_str}! Mọi người bấm ngay vào giỏ hàng góc dưới để săn deal hời nhé!"
+            
+            # Action 1: Speech Announcement for the newly pinned product
+            actions.append(
+                ActionRequest.create(
+                    action_type="TTS_PIN_ANNOUNCEMENT",
+                    domain=ActionDomain.AUDIO,
+                    priority=AudioPriority.CRITICAL_ORDER,
+                    payload={"text": text, "duration_s": 0.03},
+                    trace_context=intent.trace_context,
+                )
+            )
+            # Action 2: MC Point-to-cart gesture
+            actions.append(
+                ActionRequest.create(
+                    action_type="POINT_CART",
+                    domain=ActionDomain.MC,
+                    priority=AudioPriority.CRITICAL_ORDER,
+                    payload={"expression": "EXCITED", "duration_s": 0.03},
+                    trace_context=intent.trace_context,
+                )
+            )
+
+        # 8. OBJECTION HANDLING (Priority COMMENT_REPLY / TTS_INTERACTIVE)
+        elif intent.intent_type == IntentType.OBJECTION_PRICE:
+            user_name = intent.entities.get("user_name") or "bạn"
+            text = f"Dạ chào {user_name}, giá này là cực kỳ hời kèm voucher giảm giá sâu trong live hôm nay rồi đó ạ!"
+            actions.append(
+                ActionRequest.create(
+                    action_type="TTS_OBJECTION_PRICE",
+                    domain=ActionDomain.AUDIO,
+                    priority=AudioPriority.COMMENT_REPLY,
+                    payload={"text": text, "duration_s": max(1.0, len(text) / 13.0 + 1.0)},
+                    trace_context=intent.trace_context,
+                )
+            )
+
+        elif intent.intent_type == IntentType.OBJECTION_FIT:
+            user_name = intent.entities.get("user_name") or "bạn"
+            text = f"Dạ chào {user_name}, chất vải cotton cao cấp co giãn 4 chiều cực kỳ thoáng mát và thấm hút mồ hôi nha bạn ơi!"
+            actions.append(
+                ActionRequest.create(
+                    action_type="TTS_OBJECTION_FIT",
+                    domain=ActionDomain.AUDIO,
+                    priority=AudioPriority.COMMENT_REPLY,
+                    payload={"text": text, "duration_s": max(1.0, len(text) / 13.0 + 1.0)},
+                    trace_context=intent.trace_context,
+                )
+            )
+
+        elif intent.intent_type == IntentType.OBJECTION_TRUST:
+            user_name = intent.entities.get("user_name") or "bạn"
+            text = f"Dạ chào {user_name}, shop cam kết 100% hàng chuẩn chất lượng cao cấp, bao đổi trả tận nhà nếu không ưng ý nha bạn!"
+            actions.append(
+                ActionRequest.create(
+                    action_type="TTS_OBJECTION_TRUST",
+                    domain=ActionDomain.AUDIO,
+                    priority=AudioPriority.COMMENT_REPLY,
+                    payload={"text": text, "duration_s": max(1.0, len(text) / 13.0 + 1.0)},
+                    trace_context=intent.trace_context,
+                )
+            )
+
+        # 9. SOCIAL & GIFT RESPONSES (Priority 5)
         elif intent.intent_type in (IntentType.GIFT_REACTION, IntentType.FOLLOW_RESPONSE, IntentType.SHARE_RESPONSE):
-            user_name = intent.entities.get("user_name", "bạn")
+            user_name = intent.entities.get("user_name") or "bạn"
             text = f"Cảm ơn {user_name} đã ủng hộ livestream của shop nha!"
             actions.append(
                 ActionRequest.create(
@@ -167,7 +273,7 @@ class ResponsePlanner:
                 )
             )
 
-        # 7. LOW VALUE / EMOJI -> NO ACTION (Invariant 15)
+        # 10. LOW VALUE / EMOJI -> NO ACTION (Invariant 15)
         elif intent.intent_type in (IntentType.LOW_VALUE_SOCIAL, IntentType.IGNORE):
             return []
 

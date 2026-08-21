@@ -32,6 +32,8 @@ class ProductPinFSM:
 
     @classmethod
     def can_transition(cls, current_state: ProductPinState, target_state: ProductPinState) -> bool:
+        if current_state == target_state:
+            return True
         return target_state in cls.ALLOWED_TRANSITIONS.get(current_state, set())
 
     @classmethod

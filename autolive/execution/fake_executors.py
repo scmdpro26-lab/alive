@@ -5,7 +5,6 @@ Allows running the full Auto Live control loop without physical hardware/OBS/TTS
 
 import asyncio
 from typing import Dict, List, Optional
-import time
 import logging
 
 from autolive.domain.actions.action_types import ActionDomain, ActionLifecycleState

@@ -11,6 +11,8 @@ from autolive.execution.fake_executors import (
 from autolive.execution.audio_executor import AudioExecutor
 from autolive.execution.mc_executor import MCExecutor
 from autolive.execution.obs_executor import OBSExecutor
+from autolive.execution.commerce_executor import CommerceExecutor
+from autolive.execution.ui_executor import UIExecutor
 from autolive.execution.gateway import ExecutionGateway
 
 __all__ = [
@@ -21,5 +23,7 @@ __all__ = [
     "AudioExecutor",
     "MCExecutor",
     "OBSExecutor",
+    "CommerceExecutor",
+    "UIExecutor",
     "ExecutionGateway",
 ]

@@ -62,8 +62,9 @@ class ProductQueueEngine:
             if not target:
                 raise KeyError(f"Product '{product_id}' not found in queue.")
 
-            # Validate FSM transition
-            ProductLifecycleFSM.transition(target.lifecycle_state, ProductLifecycleState.ACTIVE)
+            # Validate FSM transition (idempotent if already ACTIVE)
+            if target.lifecycle_state != ProductLifecycleState.ACTIVE:
+                ProductLifecycleFSM.transition(target.lifecycle_state, ProductLifecycleState.ACTIVE)
 
             self._queue = self._queue.activate_product(product_id)
             active_prod = self._queue.get_active_product()
@@ -167,6 +168,23 @@ class ProductQueueEngine:
                 payload={"new_active_product_id": active_prod.product_id, "name": active_prod.name},
             )
             return active_prod
+
+    async def update_product_state(self, updated_product: LiveProduct) -> LiveProduct:
+        """Safely updates product domain state under engine lock."""
+        async with self._lock:
+            self._queue = self._queue.update_product(updated_product)
+            return updated_product
+
+    async def record_order(self, product_id: str, sku_id: str, quantity: int, total_amount_vnd: int) -> Optional[LiveProduct]:
+        """Decrements variant stock and updates revenue metrics safely under lock."""
+        async with self._lock:
+            prod = self._queue.get_product(product_id)
+            if not prod:
+                return None
+            updated = prod.with_stock_decrement(sku_id, quantity)
+            updated = updated.with_metrics(updated.metrics.with_order_paid(total_amount_vnd))
+            self._queue = self._queue.update_product(updated)
+            return updated
 
     async def _emit_event(self, event_type: str, aggregate_id: str, payload: Dict[str, Any]) -> None:
         if self._event_bus:

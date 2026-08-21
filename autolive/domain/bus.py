@@ -9,11 +9,10 @@ Features:
 
 import asyncio
 import hashlib
-import json
 import logging
 import time
 from collections import defaultdict, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Dict, Any, Optional, Set, Callable, Coroutine, List
 
@@ -103,29 +102,38 @@ class IdempotencyManager:
         self._transient_seen: Dict[str, float] = {}  # key -> timestamp
         self._persistent_order_keys: Set[str] = set() # order_id:status keys
 
-    def is_duplicate(self, event: LiveEvent) -> bool:
+    def is_duplicate(self, event: Any) -> bool:
         now = time.time()
+        agg_type = getattr(event, "aggregate_type", getattr(event, "source", "GENERAL"))
+        evt_type = event.event_type.value if hasattr(event.event_type, "value") else str(event.event_type)
+        agg_id = getattr(event, "aggregate_id", getattr(event, "event_id", "agg_unknown"))
+        idempotency_key = getattr(event, "idempotency_key", getattr(event, "idempotency_hash", getattr(event, "event_id", "")))
 
         # 1. Check persistent orders
-        if event.aggregate_type == "ORDER" or "ORDER" in event.event_type:
-            order_key = f"{event.aggregate_id}:{event.payload.get('status', event.event_type)}"
+        if agg_type == "ORDER" or "ORDER" in evt_type:
+            order_key = f"{agg_id}:{event.payload.get('status', evt_type)}"
             if order_key in self._persistent_order_keys:
                 return True
             return False
 
         # 2. Check transient sliding window
         self._prune_transient(now)
-        if event.idempotency_key in self._transient_seen:
+        if idempotency_key in self._transient_seen:
             return True
         return False
 
-    def mark_processed(self, event: LiveEvent) -> None:
+    def mark_processed(self, event: Any) -> None:
         now = time.time()
-        if event.aggregate_type == "ORDER" or "ORDER" in event.event_type:
-            order_key = f"{event.aggregate_id}:{event.payload.get('status', event.event_type)}"
+        agg_type = getattr(event, "aggregate_type", getattr(event, "source", "GENERAL"))
+        evt_type = event.event_type.value if hasattr(event.event_type, "value") else str(event.event_type)
+        agg_id = getattr(event, "aggregate_id", getattr(event, "event_id", "agg_unknown"))
+        idempotency_key = getattr(event, "idempotency_key", getattr(event, "idempotency_hash", getattr(event, "event_id", "")))
+
+        if agg_type == "ORDER" or "ORDER" in evt_type:
+            order_key = f"{agg_id}:{event.payload.get('status', evt_type)}"
             self._persistent_order_keys.add(order_key)
         else:
-            self._transient_seen[event.idempotency_key] = now
+            self._transient_seen[idempotency_key] = now
 
     def _prune_transient(self, now: float) -> None:
         expired = [k for k, ts in self._transient_seen.items() if now - ts > self.transient_ttl_s]
@@ -170,16 +178,16 @@ LiveEventHandler = Callable[[LiveEvent], Coroutine[Any, Any, None]]
 
 class LiveEventBus:
     """
-    In-process Asynchronous Event Bus with Idempotency, DLQ, and Audit Logging.
+    In-Process Resilient Event Bus with Aggregate FIFO Sequencer and Idempotency Guard.
     """
 
-    def __init__(self, transient_ttl_s: float = 60.0):
+    def __init__(self, idempotency_ttl_s: float = 60.0):
         self._subscribers: Dict[str, Set[LiveEventHandler]] = defaultdict(set)
         self._global_subscribers: Set[LiveEventHandler] = set()
-        self.idempotency = IdempotencyManager(transient_ttl_s=transient_ttl_s)
+        self.idempotency = IdempotencyManager(transient_ttl_s=idempotency_ttl_s)
         self.dlq = DeadLetterQueue()
-        self.event_history: deque[LiveEvent] = deque(maxlen=2000)
-        self._is_running = True
+        self.event_history: deque = deque(maxlen=200)
+        self._is_running: bool = True
 
     def subscribe(self, event_type: str, handler: LiveEventHandler) -> None:
         self._subscribers[event_type].add(handler)
@@ -191,7 +199,7 @@ class LiveEventBus:
         if handler in self._subscribers[event_type]:
             self._subscribers[event_type].remove(handler)
 
-    async def publish(self, event: LiveEvent) -> bool:
+    async def publish(self, event: Any) -> bool:
         """
         Publishes event through idempotency guard and safely executes all subscribers.
         Returns True if published, False if dropped as duplicate.
@@ -206,7 +214,8 @@ class LiveEventBus:
         self.idempotency.mark_processed(event)
         self.event_history.append(event)
 
-        handlers = list(self._subscribers.get(event.event_type, set())) + list(self._global_subscribers)
+        evt_key = event.event_type.value if hasattr(event.event_type, "value") else str(event.event_type)
+        handlers = list(self._subscribers.get(evt_key, set())) + list(self._global_subscribers)
         if not handlers:
             return True
 

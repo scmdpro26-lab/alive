@@ -42,6 +42,8 @@ class ProductCommerceFSM:
 
     @classmethod
     def can_transition(cls, current_state: ProductCommerceState, target_state: ProductCommerceState) -> bool:
+        if current_state == target_state:
+            return True
         return target_state in cls.ALLOWED_TRANSITIONS.get(current_state, set())
 
     @classmethod

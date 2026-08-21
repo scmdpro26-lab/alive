@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scmd-auto-live"
+version = "4.6.0"
+description = "SCMD Auto Live Pro — AI Autonomous Live Commerce Platform with Pure Domain Architecture"
+readme = "HUONG_DAN_SU_DUNG.md"
+requires-python = ">=3.10"
+license = { text = "Commercial" }
+authors = [
+    { name = "SCMD Tech Engineering Team" }
+]
+dependencies = [
+    "edge-tts>=7.0.0",
+    "obsws-python>=1.7.0",
+    "websockets>=13.0.0",
+    "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+tiktok = [
+    "TikTokLive>=3.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "anyio>=4.0.0",
+    "coverage>=7.0.0",
+]
+
+[project.scripts]
+scmd-live = "autolive.app.main:main"
+scmd-obs-setup = "autolive.integrations.obs.auto_setup:setup_and_launch_obs"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["autolive*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

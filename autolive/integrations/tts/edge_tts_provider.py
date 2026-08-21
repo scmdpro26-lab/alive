@@ -5,7 +5,6 @@ Guarantees 100% uptime with zero timeouts.
 """
 
 import asyncio
-import hashlib
 import io
 import logging
 import urllib.parse
@@ -13,7 +12,7 @@ import urllib.request
 from typing import Dict, List, Optional
 import edge_tts
 
-from autolive.integrations.tts.base_provider import TTSProviderInterface
+from autolive.integrations.tts.base_provider import TTSProviderInterface, MAX_TTS_TEXT_LENGTH
 
 logger = logging.getLogger(__name__)
 
@@ -45,12 +44,29 @@ class EdgeTTSProvider(TTSProviderInterface):
         pitch: str = "+0Hz",
         output_filepath: Optional[str] = None,
     ) -> bytes:
-        if not text or not text.strip():
+        if text is None or not text.strip():
             return b""
 
-        clean_text = text.replace('"', '').replace('*', '').strip()
-        voice = voice_id or self._default_voice
-        cache_key = f"{voice}:{clean_text}"
+        if len(text) > MAX_TTS_TEXT_LENGTH:
+            raise ValueError(f"Độ dài văn bản ({len(text)}) vượt quá giới hạn tối đa ({MAX_TTS_TEXT_LENGTH}) ký tự.")
+
+        from autolive.integrations.tts.vieneu_provider import VNTextNormalizer
+        clean_text = VNTextNormalizer.normalize(text) if text else ""
+        if not clean_text:
+            return b""
+
+        voice_id_clean = voice_id or self._default_voice
+        voice_map = {
+            "vi-VN-HoaiMyNeural": "vi-VN-HoaiMyNeural",
+            "vi-VN-NamMinhNeural": "vi-VN-NamMinhNeural",
+            "female_southern_warm": "vi-VN-HoaiMyNeural",
+            "female_northern_clear": "vi-VN-HoaiMyNeural",
+            "female_northern_sweet": "vi-VN-HoaiMyNeural",
+            "male_northern_pro": "vi-VN-NamMinhNeural",
+            "male_southern_dynamic": "vi-VN-NamMinhNeural",
+        }
+        edge_voice = voice_map.get(voice_id_clean, voice_id_clean if ("Neural" in str(voice_id_clean)) else self.DEFAULT_FEMALE_VOICE)
+        cache_key = f"{voice_id_clean}:{clean_text}"
 
         # 1. In-Memory LRU Cache Check (0ms)
         if cache_key in self._cache:
@@ -60,20 +76,11 @@ class EdgeTTSProvider(TTSProviderInterface):
                     f.write(audio_bytes)
             return audio_bytes
 
-        # 2. Try High-Availability Google Vietnamese TTS (Ultra-Fast & Stable)
-        try:
-            audio_bytes = await self._synthesize_google(clean_text)
-            if audio_bytes and len(audio_bytes) > 500:
-                self._save_to_cache(cache_key, audio_bytes, output_filepath)
-                return audio_bytes
-        except Exception as ge:
-            logger.warning(f"Google TTS fallback attempt due to: {ge}")
-
-        # 3. Fallback to Microsoft Edge TTS (With 2.5s timeout)
+        # 2. Primary: High-Definition Microsoft Edge Neural TTS
         try:
             communicate = edge_tts.Communicate(
                 text=clean_text,
-                voice=voice,
+                voice=edge_voice,
                 rate=rate,
                 pitch=pitch,
             )
@@ -83,18 +90,23 @@ class EdgeTTSProvider(TTSProviderInterface):
                     if chunk["type"] == "audio":
                         buffer.write(chunk["data"])
 
-            await asyncio.wait_for(_stream(), timeout=2.5)
+            await asyncio.wait_for(_stream(), timeout=8.0)
             audio_bytes = buffer.getvalue()
-            if audio_bytes and len(audio_bytes) > 500:
+            if audio_bytes and len(audio_bytes) > 200:
                 self._save_to_cache(cache_key, audio_bytes, output_filepath)
                 return audio_bytes
         except Exception as ee:
-            logger.warning(f"EdgeTTS timeout or error: {ee}")
+            logger.warning(f"Edge Neural TTS ({edge_voice}) error or timeout: {ee}. Falling back to Google TTS.")
 
-        # 4. Final attempt with short Google TTS chunks
-        audio_bytes = await self._synthesize_google(clean_text)
-        self._save_to_cache(cache_key, audio_bytes, output_filepath)
-        return audio_bytes
+        # 3. Secondary Failover: Google Vietnamese TTS Stream
+        try:
+            audio_bytes = await self._synthesize_google(clean_text)
+            if audio_bytes and len(audio_bytes) > 200:
+                self._save_to_cache(cache_key, audio_bytes, output_filepath)
+                return audio_bytes
+        except Exception as ge:
+            logger.error(f"Google TTS fallback also failed: {ge}")
+            raise RuntimeError(f"All TTS synthesis engines failed for text: {clean_text}") from ge
 
     async def _synthesize_google(self, text: str) -> bytes:
         loop = asyncio.get_event_loop()
@@ -118,8 +130,19 @@ class EdgeTTSProvider(TTSProviderInterface):
             with open(output_filepath, "wb") as f:
                 f.write(data)
 
+    @property
+    def selected_voice(self) -> str:
+        return self._default_voice
+
+    @selected_voice.setter
+    def selected_voice(self, voice_id: str):
+        if voice_id and isinstance(voice_id, str):
+            self._default_voice = voice_id.strip()
+
     def get_available_voices(self) -> List[Dict[str, str]]:
         return [
-            {"voice_id": "vi-VN-HoaiMyNeural", "name": "Hoài My (Nữ Truyền Cảm)", "gender": "Female", "lang": "vi-VN"},
-            {"voice_id": "vi-VN-NamMinhNeural", "name": "Nam Minh (Nam Trầm Ấm)", "gender": "Male", "lang": "vi-VN"},
+            {"id": "female_southern_warm", "voice_id": "female_southern_warm", "name": "Nữ Miền Nam Ấm Áp", "gender": "Female", "lang": "vi-VN"},
+            {"id": "female_northern_clear", "voice_id": "female_northern_clear", "name": "Nữ Miền Bắc Trong Trẻo", "gender": "Female", "lang": "vi-VN"},
+            {"id": "vi-VN-HoaiMyNeural", "voice_id": "vi-VN-HoaiMyNeural", "name": "Hoài My (Nữ Truyền Cảm)", "gender": "Female", "lang": "vi-VN"},
+            {"id": "vi-VN-NamMinhNeural", "voice_id": "vi-VN-NamMinhNeural", "name": "Nam Minh (Nam Trầm Ấm)", "gender": "Male", "lang": "vi-VN"},
         ]

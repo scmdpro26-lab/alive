@@ -2,7 +2,6 @@
 Mock TikTok Event Adapter for offline testing and development.
 """
 
-import asyncio
 from typing import Optional, List
 import logging
 

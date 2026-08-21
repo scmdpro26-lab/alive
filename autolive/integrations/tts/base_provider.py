@@ -9,6 +9,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+MAX_TTS_TEXT_LENGTH: int = 1500
+
 
 class TTSProviderInterface(ABC):
     """

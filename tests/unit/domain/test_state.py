@@ -76,6 +76,28 @@ class TestDomainShowState(unittest.TestCase):
         self.assertEqual(with_arb.active_action_owners["AUDIO"], "act_audio_001")
         self.assertEqual(with_arb.arbitration_slice.current_priority_level, 3)
 
+    def test_live_scene_transitions_and_defaults(self):
+        from autolive.domain.state.show_state import LiveSceneType
+        state = ShowState()
+        self.assertEqual(state.current_scene, LiveSceneType.NORMAL_LIVE)
+        self.assertEqual(state.scene_payload, {})
+
+        # Transition to PRODUCT_SHOWCASE
+        state_showcase = state.with_show_update(
+            current_scene=LiveSceneType.PRODUCT_SHOWCASE,
+            scene_payload={"focus_product_id": "SKU_01"}
+        )
+        self.assertEqual(state_showcase.current_scene, LiveSceneType.PRODUCT_SHOWCASE)
+        self.assertEqual(state_showcase.scene_payload.get("focus_product_id"), "SKU_01")
+
+        # Transition to PROMOTION (Flash sale)
+        state_promo = state_showcase.with_show_update(
+            current_scene=LiveSceneType.PROMOTION,
+            scene_payload={"discount_percent": 35}
+        )
+        self.assertEqual(state_promo.current_scene, LiveSceneType.PROMOTION)
+        self.assertEqual(state_promo.scene_payload.get("discount_percent"), 35)
+
 
 if __name__ == "__main__":
     unittest.main()

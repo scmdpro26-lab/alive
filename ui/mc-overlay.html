@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Virtual MC - TikTok LIVE Studio & OBS Overlay (v4.0 Pro)</title>
+    <title>SCMD Auto Live - 5-Layer AI Live Director Compositor (v5.0 Pro)</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-        body {
+        html, body {
             background: transparent;
             overflow: hidden;
             width: 100vw;
@@ -18,95 +18,53 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #FFFFFF;
+            -webkit-font-smoothing: antialiased;
         }
 
-        /* 9:16 Vertical Broadcast Container (Full Viewport Fluid 1080x1920) */
-        .mc-container {
+        /* 9:16 Vertical Broadcast Container (Native Clean 1080x1920 Pro Output) */
+        .live-compositor-viewport {
             position: relative;
             width: 100vw;
             height: 100vh;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
             overflow: hidden;
             background: transparent;
         }
 
-        /* Full Screen Live Video Layer (Veo 3 / Human B-Roll) */
-        video#overlay-live-video {
+        /* =========================================================
+           LAYER 1: CLEAN LIVE VIDEO (MC Central Focus 65-75%)
+           ========================================================= */
+        .layer-video {
             position: absolute;
             inset: 0;
             width: 100%;
             height: 100%;
-            object-fit: cover;
             z-index: 10;
-            display: none;
+            overflow: hidden;
+            background: #000000;
         }
 
-        /* High-Definition MC Performer Canvas */
-        canvas#mc-canvas {
-            position: absolute;
-            bottom: 0;
+        video#overlay-live-video {
             width: 100%;
-            height: 85%;
-            object-fit: contain;
-            z-index: 20;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
 
-        /* Top Brand Bar & Live Badge */
-        .top-live-header {
-            position: absolute;
-            top: 24px;
-            left: 20px;
-            right: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            z-index: 35;
-            pointer-events: none;
-        }
-
-        .brand-badge {
-            background: rgba(15, 23, 42, 0.90);
-            border: 1px solid rgba(56, 189, 248, 0.4);
-            backdrop-filter: blur(12px);
-            padding: 6px 14px;
-            border-radius: 30px;
-            color: #FFFFFF;
-            font-size: 13px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-        }
-
-        .live-dot {
-            width: 8px;
-            height: 8px;
-            background: #EF4444;
-            border-radius: 50%;
-            animation: pulse-dot 1.5s infinite;
-        }
-
-        @keyframes pulse-dot {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.4); opacity: 0.6; }
-        }
-
-        /* Floating PIP Corner in Safe-Zone (Top-Right) */
+        /* Floating PIP Corner Video */
         .pip-container {
             position: absolute;
-            top: 70px;
-            right: 20px;
-            width: 140px;
+            top: 140px;
+            right: 16px;
+            width: 120px;
             aspect-ratio: 9/16;
-            border-radius: 14px;
+            border-radius: 12px;
             overflow: hidden;
             border: 2px solid #38BDF8;
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.8);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
             background: #000;
             z-index: 35;
             display: none;
@@ -118,42 +76,229 @@
         }
 
         /* =========================================================
-           LIVE PRODUCT PIN CARD (THẺ GHIM SẢN PHẨM 9:16 CHUẨN LIVE)
+           LAYER 2: LIVE BRAND & STATUS INDICATOR (Minimalist)
            ========================================================= */
-        .live-pin-card {
+        .layer-brand {
             position: absolute;
-            bottom: 150px;
-            left: 20px;
-            width: 320px;
-            background: rgba(15, 23, 42, 0.94);
-            border: 2px solid #FE2C55;
-            border-radius: 18px;
-            padding: 12px 14px;
+            top: 20px;
+            left: 16px;
+            right: 16px;
             display: flex;
-            gap: 12px;
             align-items: center;
-            box-shadow: 0 16px 40px rgba(254, 44, 85, 0.45);
-            backdrop-filter: blur(16px);
-            z-index: 45;
-            transform: translateX(-400px);
-            opacity: 0;
-            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            justify-content: space-between;
+            z-index: 30;
             pointer-events: none;
         }
-        .live-pin-card.active {
-            transform: translateX(0);
-            opacity: 1;
+
+        .brand-status-badge {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            backdrop-filter: blur(12px);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+        }
+
+        .live-pulse-dot {
+            width: 7px;
+            height: 7px;
+            background: #10B981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10B981;
+            animation: pulse-live 1.6s infinite;
+        }
+
+        @keyframes pulse-live {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.6; }
+        }
+
+        .category-pill {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            padding: 4px 10px;
+            border-radius: 16px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #FBBF24;
+        }
+
+        /* =========================================================
+           LAYER 3: AI CO-HOST MASCOT (TikTok Safe-Zone Y: 350px - 680px)
+           ========================================================= */
+        .layer-mascot {
+            position: absolute;
+            z-index: 30;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+
+        .layer-mascot canvas {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: contain;
+            display: block !important;
+            filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.7));
+        }
+
+        /* Non-Intrusive Mascot Anchors in Mid-Screen Safe-Zone (Responsive % Viewport) */
+        .layer-mascot.pos-mid-right,
+        .layer-mascot.pos-bottom-right {
+            width: 32%;
+            aspect-ratio: 7/10;
+            top: 40%;
+            right: 4%;
+            left: auto;
+            bottom: auto;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        .layer-mascot.pos-mid-left,
+        .layer-mascot.pos-bottom-left {
+            width: 32%;
+            aspect-ratio: 7/10;
+            top: 40%;
+            left: 4%;
+            right: auto;
+            bottom: auto;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        .layer-mascot.pos-pip-top-right {
+            width: 25%;
+            aspect-ratio: 7/10;
+            top: 15%;
+            right: 4%;
+            bottom: auto;
+            left: auto;
+            transform: translate3d(0, 0, 0) scale(0.95);
+        }
+
+        .layer-mascot.pos-mid-center,
+        .layer-mascot.pos-center {
+            width: 34%;
+            aspect-ratio: 7/10;
+            top: 38%;
+            left: 33%;
+            right: auto;
+            bottom: auto;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        /* Mascot Reaction Scaling Bursts */
+        .layer-mascot.reaction-burst {
+            transform: translate3d(0, 0, 0) scale(1.18);
+            transition: transform 0.25s ease-out;
+        }
+
+        .floating-hover {
+            animation: mascot-hover 4.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes mascot-hover {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(0.4deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        /* =========================================================
+           LAYER 2 / LAYER 4: COMMERCE PRODUCT CARD (TikTok Safe-Zone: Top-Right)
+           ========================================================= */
+        .layer-commerce {
+            position: absolute;
+            inset: 0;
+            z-index: 40;
+            pointer-events: none;
+        }
+
+        /* Fixed Product Card in TikTok Safe-Zone Top-Right (Responsive % Viewport) */
+        .live-product-card {
+            position: absolute;
+            top: 9%;
+            right: 4%;
+            left: auto;
+            bottom: auto;
+            max-width: 65%;
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: auto;
+            z-index: 40;
+        }
+
+        /* State A: Dormant Mini Pill */
+        .live-product-card.pin-state-dormant {
+            background: rgba(15, 23, 42, 0.90);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            border-radius: 20px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+        }
+        .live-product-card.pin-state-dormant .pin-expanded-body {
+            display: none;
+        }
+        .live-product-card.pin-state-dormant .pin-dormant-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dormant-icon { font-size: 14px; }
+        .dormant-name { font-size: 11px; font-weight: 700; color: #FFFFFF; max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dormant-price { font-size: 12px; font-weight: 900; color: #FE2C55; }
+
+        /* State B: Highlight Expanded Card */
+        .live-product-card.pin-state-highlight {
+            width: 270px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1.5px solid #38BDF8;
+            border-radius: 14px;
+            padding: 10px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 14px 35px rgba(0, 0, 0, 0.75);
+        }
+        .live-product-card.pin-state-highlight .pin-dormant-pill { display: none; }
+        .live-product-card.pin-state-highlight .pin-expanded-body { display: flex; gap: 10px; align-items: center; }
+
+        /* State C: Urgency / Flash Sale */
+        .live-product-card.pin-state-urgency {
+            width: 270px;
+            background: rgba(15, 23, 42, 0.96);
+            border: 2px solid #FE2C55;
+            border-radius: 14px;
+            padding: 10px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 14px 35px rgba(254, 44, 85, 0.45);
+            animation: urgency-pulse 1.8s infinite;
+        }
+        .live-product-card.pin-state-urgency .pin-dormant-pill { display: none; }
+        .live-product-card.pin-state-urgency .pin-expanded-body { display: flex; gap: 10px; align-items: center; }
+
+        @keyframes urgency-pulse {
+            0%, 100% { box-shadow: 0 0 15px rgba(254, 44, 85, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(254, 44, 85, 0.75); }
         }
 
         .pin-thumbnail-box {
             position: relative;
-            width: 72px;
-            height: 72px;
-            border-radius: 12px;
+            width: 58px;
+            height: 58px;
+            border-radius: 10px;
             overflow: hidden;
             flex-shrink: 0;
-            background: #1e293b;
-            border: 1px solid rgba(255,255,255,0.15);
+            background: #1E293B;
+            border: 1px solid rgba(255,255,255,0.12);
         }
         .pin-thumbnail-box img {
             width: 100%;
@@ -166,24 +311,30 @@
             left: 2px;
             background: #FE2C55;
             color: #FFFFFF;
-            font-size: 10px;
+            font-size: 9px;
             font-weight: 900;
-            padding: 2px 5px;
-            border-radius: 6px;
+            padding: 1px 4px;
+            border-radius: 4px;
         }
 
         .pin-info-box {
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 2px;
             flex: 1;
             min-width: 0;
         }
+        .pin-header-tag {
+            font-size: 9px;
+            font-weight: 800;
+            color: #FBBF24;
+            letter-spacing: 0.3px;
+        }
         .pin-title {
             color: #FFFFFF;
-            font-size: 13px;
-            font-weight: 800;
-            line-height: 1.25;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.2;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -195,91 +346,136 @@
         }
         .pin-live-price {
             color: #FE2C55;
-            font-size: 17px;
+            font-size: 15px;
             font-weight: 900;
         }
         .pin-base-price {
             color: #94A3B8;
-            font-size: 11px;
+            font-size: 10px;
             text-decoration: line-through;
             font-weight: 600;
         }
-        .pin-stock-tag {
-            color: #38BDF8;
-            font-size: 10px;
-            font-weight: 700;
+        .pin-action-row {
             display: flex;
             align-items: center;
-            gap: 4px;
+            justify-content: space-between;
+            margin-top: 2px;
+        }
+        .pin-stock-tag {
+            color: #38BDF8;
+            font-size: 9px;
+            font-weight: 700;
+        }
+        .pin-cta-btn {
+            background: linear-gradient(135deg, #FE2C55 0%, #FF0050 100%);
+            border: none;
+            color: #FFFFFF;
+            font-size: 9px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 8px;
+            cursor: pointer;
         }
 
-        /* Bottom Safe-Zone Subtitle & Product Hook */
-        .bottom-overlay-card {
+        /* Conversation Bubbles (Max 2 Bubbles, TTL 4s) */
+        .conversation-container {
             position: absolute;
-            bottom: 24px;
-            left: 20px;
-            right: 20px;
+            bottom: 215px;
+            left: 14px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            z-index: 40;
+            gap: 6px;
+            max-width: 260px;
+            z-index: 45;
             pointer-events: none;
         }
 
-        /* Smart Dynamic Speech Bubble */
-        .speech-bubble {
-            background: rgba(15, 23, 42, 0.94);
-            border: 2px solid #38BDF8;
-            color: #FFFFFF;
-            padding: 14px 18px;
-            border-radius: 18px;
-            font-size: 16px;
-            font-weight: 700;
-            line-height: 1.45;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+        .chat-bubble {
+            padding: 7px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.35;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
             opacity: 0;
-            transform: translateY(12px);
+            transform: translateY(8px);
             transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            backdrop-filter: blur(14px);
+        }
+        .chat-bubble.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .user-bubble {
+            background: rgba(15, 23, 42, 0.90);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #F8FAFC;
+        }
+        .ai-bubble {
+            background: rgba(14, 116, 144, 0.92);
+            border: 1px solid #38BDF8;
+            color: #FFFFFF;
+        }
+        .chat-sender {
+            display: block;
+            font-size: 9px;
+            font-weight: 800;
+            color: #38BDF8;
+            margin-bottom: 1px;
+        }
+
+        /* Smart AI Speech Subtitle (Bottom Safe Zone) */
+        .bottom-speech-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 42;
+            pointer-events: none;
+        }
+        .speech-bubble {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1.5px solid #38BDF8;
+            color: #FFFFFF;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.35;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            opacity: 0;
+            transform: translateY(8px);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(12px);
         }
         .speech-bubble.active {
             opacity: 1;
             transform: translateY(0);
         }
 
-        /* Status & Action Tag */
-        .mc-status-pill {
-            align-self: center;
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid rgba(56, 189, 248, 0.5);
-            color: #38BDF8;
-            font-size: 12px;
-            font-weight: 800;
-            padding: 4px 16px;
-            border-radius: 20px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-            backdrop-filter: blur(8px);
-        }
-
-        /* Flash Sale & Order Celebration Alert */
+        /* =========================================================
+           LAYER 5: FX & CELEBRATION ALERTS
+           ========================================================= */
         .celebration-toast {
             position: absolute;
-            top: 70px;
-            left: 20px;
-            right: 20px;
+            top: 65px;
+            left: 16px;
+            right: 16px;
             background: linear-gradient(135deg, #FF007A 0%, #7928CA 100%);
             color: #FFFFFF;
-            padding: 12px 18px;
-            border-radius: 14px;
-            font-size: 15px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 13px;
             font-weight: 900;
             text-align: center;
-            box-shadow: 0 8px 35px rgba(255, 0, 122, 0.7);
+            box-shadow: 0 8px 30px rgba(255, 0, 122, 0.65);
             z-index: 50;
             opacity: 0;
-            transform: translateY(-20px) scale(0.95);
+            transform: translateY(-16px) scale(0.95);
             transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             pointer-events: none;
         }
@@ -290,76 +486,187 @@
     </style>
 </head>
 <body>
-    <div class="mc-container" id="mcContainer">
-        <!-- Top Live Brand Header -->
-        <div class="top-live-header">
-            <div class="brand-badge">
-                <span class="live-dot"></span>
-                <span>SCMD AUTO LIVE 24/7 PRO</span>
-            </div>
-        </div>
-
-        <!-- Full Screen Live Video (Veo 3 / Human Host / Split) -->
-        <video id="overlay-live-video" loop muted playsinline autoplay></video>
+    <div class="live-compositor-viewport" id="compositorViewport">
         
-        <!-- Canvas MC Avatar -->
-        <canvas id="mc-canvas" width="600" height="900"></canvas>
-
-        <!-- PIP Corner Card -->
-        <div id="overlay-pip-container" class="pip-container">
-            <video id="overlay-pip-video" loop muted playsinline autoplay></video>
+        <!-- LAYER 1: VIDEO CANVAS (Product Footage / Cinematic B-Roll) -->
+        <div class="video-container" id="videoLayer">
+            <video id="overlay-live-video" loop playsinline autoplay></video>
         </div>
 
-        <!-- LIVE PRODUCT PIN CARD (Ghim Trực Tiếp Trên Luồng Video) -->
-        <div class="live-pin-card" id="overlayPinCard">
-            <div class="pin-thumbnail-box">
-                <span class="pin-badge-order">#1</span>
-                <img id="pinImg" src="/assets/images/polo.jpg" alt="Product">
+        <!-- LAYER 1.5: PIP VIDEO CONTAINER (Picture-in-Picture Mode) -->
+        <div class="pip-container hidden" id="overlay-pip-container">
+            <video id="overlay-pip-video" loop playsinline autoplay></video>
+        </div>
+
+        <!-- LAYER 2: BRAND & LIVE STATUS -->
+        <div class="layer-brand">
+            <div class="brand-status-badge">
+                <span class="live-pulse-dot"></span>
+                <span id="liveBrandTitle">LIVE · AI HOST · SCMD AUTO LIVE</span>
             </div>
-            <div class="pin-info-box">
-                <div class="pin-title" id="pinTitle">Áo Polo Thể Thao Cao Cấp</div>
-                <div class="pin-price-row">
-                    <span class="pin-live-price" id="pinLivePrice">194.000đ</span>
-                    <span class="pin-base-price" id="pinBasePrice">299.000đ</span>
+            <div class="category-pill" id="liveCategoryTag">🔥 TOP 1 SẮC ĐẸP</div>
+        </div>
+
+        <!-- LAYER 3: AI CO-HOST MASCOT -->
+        <div id="mc-floating-wrapper" class="layer-mascot pos-bottom-right floating-hover">
+            <canvas id="mc-chroma-canvas" width="600" height="900" style="display: none;"></canvas>
+            <canvas id="mc-canvas" width="600" height="900" style="display: block !important; width: 100%; height: 100%; object-fit: contain;"></canvas>
+        </div>
+
+        <!-- LAYER 4: COMMERCE & CONVERSATION (Attention Budget Driven) -->
+        <div class="layer-commerce">
+            
+            <!-- 3-State Product Card -->
+            <div class="live-product-card pin-state-dormant" id="overlayPinCard">
+                <!-- State A: Dormant Mini Pill -->
+                <div class="pin-dormant-pill">
+                    <span class="dormant-icon">🛍️</span>
+                    <span class="dormant-name" id="dormantTitle">Áo Polo Cao Cấp</span>
+                    <span class="dormant-price" id="dormantPrice">194.000đ</span>
                 </div>
-                <div class="pin-stock-tag" id="pinStockTag">🔥 Đang ghim | Chỉ còn 15 chiếc</div>
+                <!-- State B & C: Expanded Highlight / Urgency Body -->
+                <div class="pin-expanded-body">
+                    <div class="pin-thumbnail-box">
+                        <span class="pin-badge-order">#1</span>
+                        <img id="pinImg" src="/assets/images/polo.jpg" alt="Product" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\' viewBox=\'0 0 100 100\'><rect width=\'100\' height=\'100\' fill=\'%231a243b\'/><text x=\'50\' y=\'55\' fill=\'%2310b981\' font-size=\'40\' text-anchor=\'middle\' dominant-baseline=\'middle\'>🛍️</text></svg>';">
+                    </div>
+                    <div class="pin-info-box">
+                        <div class="pin-header-tag" id="pinHeaderTag">🔥 ĐANG GIỚI THIỆU</div>
+                        <div class="pin-title" id="pinTitle">Áo Polo Thể Thao Cao Cấp</div>
+                        <div class="pin-price-row">
+                            <span class="pin-live-price" id="pinLivePrice">194.000đ</span>
+                            <span class="pin-base-price" id="pinBasePrice">299.000đ</span>
+                        </div>
+                        <div class="pin-action-row">
+                            <div class="pin-stock-tag" id="pinStockTag">⚡ CÒN 15 CHIẾC</div>
+                            <button class="pin-cta-btn">MUA NGAY 🛍️</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conversation Layer (Max 2 Bubbles with TTL 4s) -->
+            <div class="conversation-container" id="conversationContainer">
+                <div class="chat-bubble user-bubble" id="userChatBubble">
+                    <span class="chat-sender" id="userChatSender">👩 Khách hàng</span>
+                    <span class="chat-text" id="userChatText">Sản phẩm này còn size không shop?</span>
+                </div>
+                <div class="chat-bubble ai-bubble" id="aiChatBubble">
+                    <span class="chat-sender">🤖 SCMD AI HOST</span>
+                    <span class="chat-text" id="aiChatText">Dạ còn sẵn size nha anh/chị ơi!</span>
+                </div>
+            </div>
+
+            <!-- Bottom Subtitle Bar -->
+            <div class="bottom-speech-bar">
+                <div class="speech-bubble" id="mc-speech-bubble">Dạ em chào quý anh chị đang xem livestream ạ!</div>
             </div>
         </div>
 
-        <!-- Order Celebration Alert -->
-        <div class="celebration-toast" id="mcCelebration">🎉 VỪA CÓ ĐƠN HÀNG MỚI! FLASH SALE CÒN 3 PHÚT!</div>
+        <!-- LAYER 5: FX & CELEBRATIONS -->
+        <div class="celebration-toast" id="mcCelebration">🎉 VỪA CÓ ĐƠN HÀNG MỚI! CẢM ƠN QUÝ KHÁCH ĐÃ ỦNG HỘ!</div>
 
-        <!-- Bottom Safe Zone Overlay -->
-        <div class="bottom-overlay-card">
-            <div class="speech-bubble" id="mc-speech-bubble">Dạ em chào quý anh chị đang xem livestream ạ!</div>
-            <div class="mc-status-pill" id="mc-action-tag">SCMD LIVE: KHỞI TẠO</div>
-        </div>
     </div>
 
-    <script src="mc_renderer.js?v=4.0"></script>
-    <script src="video_store.js?v=4.0"></script>
-    <script src="layout_resolver.js?v=4.0"></script>
-    <script src="mc_speech.js?v=4.0"></script>
+    <script src="chroma_avatar.js?v=11.0"></script>
+    <script src="mc_renderer.js?v=11.0"></script>
+    <script src="video_store.js?v=11.0"></script>
+    <script src="layout_resolver.js?v=11.0"></script>
+    <script src="mc_speech.js?v=11.0"></script>
     <script>
-        // Init MC renderer in standalone overlay mode
+        // [BẢO MẬT] URL Token Sanitizer & Runtime Authentication Preservation
+        function initAuthSecurity() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const token = urlParams.get('token');
+                if (token) {
+                    window.__SCMD_AUTH_TOKEN__ = token;
+                    try { sessionStorage.setItem('__SCMD_AUTH_TOKEN__', token); } catch(e) {}
+                    urlParams.delete('token');
+                    const cleanQuery = urlParams.toString() ? '?' + urlParams.toString() : '';
+                    const cleanUrl = window.location.pathname + cleanQuery + window.location.hash;
+                    window.history.replaceState(null, '', cleanUrl);
+                } else {
+                    try {
+                        const saved = sessionStorage.getItem('__SCMD_AUTH_TOKEN__');
+                        if (saved) window.__SCMD_AUTH_TOKEN__ = saved;
+                    } catch(e) {}
+                }
+            } catch(e) {}
+        }
+        initAuthSecurity();
+
+        // [BẢO MẬT] Tự động đính kèm X-SCMD-Token vào mọi request nếu có
+        const _originalFetch = window.fetch;
+        window.fetch = function (url, options = {}) {
+            options = options || {};
+            const token = window.__SCMD_AUTH_TOKEN__ || (new URLSearchParams(window.location.search)).get('token');
+            if (token) {
+                if (options.headers instanceof Headers) {
+                    if (!options.headers.has('X-SCMD-Token')) {
+                        options.headers.set('X-SCMD-Token', token);
+                    }
+                } else {
+                    options.headers = Object.assign({}, options.headers, { 'X-SCMD-Token': token });
+                }
+            }
+            return _originalFetch(url, options);
+        };
+
+        // DOM Elements
+        const mcWrapper = document.getElementById('mc-floating-wrapper');
+        const chromaCanvas = document.getElementById('mc-chroma-canvas');
         const canvas = document.getElementById('mc-canvas');
         const overlayVideo = document.getElementById('overlay-live-video');
         const pipContainer = document.getElementById('overlay-pip-container');
         const pipVideo = document.getElementById('overlay-pip-video');
         const bubble = document.getElementById('mc-speech-bubble');
-        const tag = document.getElementById('mc-action-tag');
         const celebrationToast = document.getElementById('mcCelebration');
         
-        // Pin Card Elements
+        // Product Card Elements
         const pinCard = document.getElementById('overlayPinCard');
+        const dormantTitle = document.getElementById('dormantTitle');
+        const dormantPrice = document.getElementById('dormantPrice');
+        const pinHeaderTag = document.getElementById('pinHeaderTag');
         const pinTitle = document.getElementById('pinTitle');
         const pinLivePrice = document.getElementById('pinLivePrice');
         const pinBasePrice = document.getElementById('pinBasePrice');
         const pinStockTag = document.getElementById('pinStockTag');
         const pinImg = document.getElementById('pinImg');
 
+        // Conversation Bubbles
+        const userBubble = document.getElementById('userChatBubble');
+        const userSender = document.getElementById('userChatSender');
+        const userText = document.getElementById('userChatText');
+        const aiBubble = document.getElementById('aiChatBubble');
+        const aiText = document.getElementById('aiChatText');
+
+        // Initialize 3D Mascot AI Co-Host with Autonomous Safe-Zone Roaming
         const mc = new VirtualMCRenderer(canvas);
+        window.__activeMCRenderer = mc;
+        mc.wrapperEl = mcWrapper;
         mc.start();
+
+        const chromaAvatar = (typeof ChromaAvatarPlayer !== 'undefined' && chromaCanvas) ? new ChromaAvatarPlayer(chromaCanvas) : null;
+
+        // Canvas is the active, 100% clean vector 3D layer (Zero Green Noise, Real-Time Dynamic)
+        canvas.style.display = 'block';
+        if (chromaCanvas) chromaCanvas.style.display = 'none';
+
+        // Enforce Iframe Mute & Single-Leader Policy
+        const isIframePreview = (typeof window !== 'undefined') && (
+            (window.self !== window.top) || 
+            (new URLSearchParams(window.location.search).get('preview') === '1') ||
+            (new URLSearchParams(window.location.search).get('iframe') === '1')
+        );
+
+        if (isIframePreview) {
+            if (overlayVideo) { overlayVideo.muted = true; overlayVideo.volume = 0.0; }
+            if (pipVideo) { pipVideo.muted = true; pipVideo.volume = 0.0; }
+            if (typeof LiveSpeechEngine !== 'undefined') {
+                LiveSpeechEngine.getInstance().mute();
+            }
+        }
 
         let localVideoBlobs = {};
 
@@ -378,13 +685,135 @@
                         }
                     });
                 } catch (e) {
-                    console.warn('[Overlay] IndexedDB video load failed:', e);
+                    console.warn('[Compositor] IndexedDB video load failed:', e);
                 }
             }
         }
-        initVideos();
 
-        // Send Closed-Loop Telemetry Frame ACK to Backend
+        // Attention-Budget Driven Product Card State Engine (TikTok Safe-Zone Layer 2)
+        function updateProductCardState(state) {
+            if (!pinCard) return;
+
+            // Resolve product from pinned_product, or fallback to current_product_id / product_queue
+            const queue = state.product_queue || [];
+            let p = state.pinned_product;
+            if (!p && state.current_product_id && queue.length > 0) {
+                p = queue.find(x => x.product_id === state.current_product_id);
+            }
+            if (!p && queue.length > 0) {
+                p = queue[0];
+            }
+
+            if (!p) {
+                pinCard.style.display = 'none';
+                return;
+            }
+            pinCard.style.display = 'block';
+
+            // Sync Data
+            const pName = p.name || 'Sản phẩm Hot';
+            const livePriceStr = `${(p.price_vnd || p.price || 0).toLocaleString('vi-VN')}đ`;
+            const basePriceStr = `${(p.base_price_vnd || p.base_price || 0).toLocaleString('vi-VN')}đ`;
+            const isFlash = p.is_flash_sale || (state.discount_percent > 0);
+            const stockCount = (p.stock !== undefined && p.stock !== null) ? p.stock : 10;
+
+            if (dormantTitle) dormantTitle.innerText = pName;
+            if (dormantPrice) dormantPrice.innerText = livePriceStr;
+            if (pinTitle) pinTitle.innerText = pName;
+            if (pinLivePrice) pinLivePrice.innerText = livePriceStr;
+            if (pinBasePrice) pinBasePrice.innerText = basePriceStr;
+            if (pinStockTag) pinStockTag.innerText = isFlash ? `⚡ FLASH -${p.discount_percent || state.discount_percent || 35}% | Còn ${stockCount}` : `🔥 Còn ${stockCount} chiếc`;
+            if (p.thumbnail_url && pinImg) pinImg.src = p.thumbnail_url;
+
+            // Attention Budget State Selection & Studio Config Synchronization:
+            let cfg = state.studio_config || {};
+            try {
+                const raw = localStorage.getItem('scmd_studio_custom_config');
+                if (raw) {
+                    const l = JSON.parse(raw);
+                    cfg = {
+                        shop_name: cfg.shop_name || l.layer2?.shopName,
+                        shop_slogan: cfg.shop_slogan || l.layer2?.slogan,
+                        category_tag: cfg.category_tag || l.layer2?.categoryTag,
+                        card_display_mode: cfg.card_display_mode || l.layer2?.cardMode,
+                        layer1_global_layout: cfg.layer1_global_layout || l.layer1?.globalLayout,
+                        layer3_mc_enabled: cfg.layer3_mc_enabled !== undefined ? cfg.layer3_mc_enabled : l.layer3?.enabled,
+                        layer3_mc_position: cfg.layer3_mc_position || l.layer3?.position,
+                        layer3_ai_voice: cfg.layer3_ai_voice || l.layer3?.voiceId,
+                        audio_bgm_track: cfg.audio_bgm_track || l.audio_bgm?.track,
+                        audio_bgm_volume: cfg.audio_bgm_volume !== undefined ? cfg.audio_bgm_volume : l.audio_bgm?.volume,
+                    };
+                }
+            } catch(e) {}
+
+            if (cfg.category_tag && liveCategoryTag) {
+                liveCategoryTag.innerText = cfg.category_tag;
+            }
+            const liveBrandTitleEl = document.getElementById('liveBrandTitle');
+            if (cfg.shop_name && liveBrandTitleEl) {
+                liveBrandTitleEl.innerText = `LIVE · ${cfg.shop_name.toUpperCase()}`;
+            }
+
+            const forcedCardMode = cfg.card_display_mode;
+            if (forcedCardMode === 'URGENCY' || forcedCardMode === 'URGENCY_FLASH') {
+                pinCard.className = 'live-product-card pin-state-urgency';
+                if (pinHeaderTag) pinHeaderTag.innerText = '⚡ FLASH SALE GIỜ VÀNG';
+            } else if (forcedCardMode === 'HIGHLIGHT' || forcedCardMode === 'EXPANDED_HIGHLIGHT') {
+                pinCard.className = 'live-product-card pin-state-highlight';
+                if (pinHeaderTag) pinHeaderTag.innerText = '🔥 ĐANG GIỚI THIỆU';
+            } else if (forcedCardMode === 'DORMANT' || forcedCardMode === 'MINI_DORMANT') {
+                pinCard.className = 'live-product-card pin-state-dormant';
+            } else {
+                const scene = state.current_scene || 'NORMAL_LIVE';
+                if (scene === 'PROMOTION' || isFlash) {
+                    pinCard.className = 'live-product-card pin-state-urgency';
+                    if (pinHeaderTag) pinHeaderTag.innerText = '⚡ FLASH SALE GIỜ VÀNG';
+                } else if (scene === 'PRODUCT_SHOWCASE' || state.current_segment_title?.includes('Cận Cảnh') || state.current_segment_title?.includes('Mặc Thử')) {
+                    pinCard.className = 'live-product-card pin-state-highlight';
+                    if (pinHeaderTag) pinHeaderTag.innerText = '🔥 ĐANG GIỚI THIỆU';
+                } else {
+                    pinCard.className = 'live-product-card pin-state-dormant';
+                }
+            }
+        }
+
+        // Conversation TTL Queue Engine (Max 2 Bubbles, 4s TTL)
+        let chatTimer = null;
+        function triggerConversationBubble(user, question, answer) {
+            if (!userBubble || !aiBubble) return;
+
+            userSender.innerText = `👩 ${user || 'Khách hàng'}`;
+            userText.innerText = question || 'Shop ơi tư vấn giúp em với!';
+            aiText.innerText = answer || 'Dạ vâng, shop đang có sẵn ưu đãi nha!';
+
+            // AI Co-Host Reaction: Tilt head towards chat and set emotion to LISTENING
+            mc.expression = 'LISTENING';
+            mc.headTargetTilt = 0.12;
+            mc.currentGesture = 'TALKING';
+
+            setTimeout(() => {
+                aiBubble.classList.add('active');
+                aiBubble.style.display = 'block';
+                if (answer && typeof LiveSpeechEngine !== 'undefined' && typeof LiveSpeechEngine.speak === 'function') {
+                    LiveSpeechEngine.speak(answer, { interrupt: false });
+                }
+            }, 600);
+
+            if (chatTimer) clearTimeout(chatTimer);
+            chatTimer = setTimeout(() => {
+                userBubble.classList.remove('active');
+                aiBubble.classList.remove('active');
+                mc.expression = 'NORMAL';
+                mc.headTargetTilt = 0;
+                mc.currentGesture = 'IDLE';
+                setTimeout(() => {
+                    userBubble.style.display = 'none';
+                    aiBubble.style.display = 'none';
+                }, 300);
+            }, 4200);
+        }
+
+        // Send Telemetry Frame ACK
         function sendTelemetryAck(productId) {
             try {
                 fetch('/api/telemetry/frame_ack', {
@@ -399,79 +828,170 @@
             } catch(e) {}
         }
 
-        // Single Layout Application via LiveLayoutEngine
+        // Master 5-Layer Compositor Application
         function renderOverlay(state) {
-            mc.updateState(state);
-
-            LiveLayoutEngine.apply({
-                canvasEl: canvas,
-                videoEl: overlayVideo,
-                pipContainer: pipContainer,
-                pipVideoEl: pipVideo,
-                bubbleEl: bubble,
-                tagEl: tag
-            }, state, localVideoBlobs);
-
-            // Render Live Product Pin Card
-            if (state.pinned_product) {
-                const p = state.pinned_product;
-                pinTitle.innerText = p.name || 'Sản phẩm Hot';
-                pinLivePrice.innerText = `${(p.price_vnd || p.price || 0).toLocaleString('vi-VN')}đ`;
-                pinBasePrice.innerText = `${(p.base_price_vnd || 0).toLocaleString('vi-VN')}đ`;
-                pinStockTag.innerText = p.is_flash_sale 
-                    ? `⚡ FLASH SALE -${p.discount_percent}% | Còn ${p.stock} chiếc`
-                    : `🔥 Đang ghim | Chỉ còn ${p.stock} chiếc`;
-                if (p.thumbnail_url) {
-                    pinImg.src = p.thumbnail_url;
-                }
-                pinCard.classList.add('active');
-            } else {
-                pinCard.classList.remove('active');
+            if (mc && typeof mc.updateState === 'function') {
+                try { mc.updateState(state); } catch(e) {}
+            }
+            if (typeof chromaAvatar !== 'undefined' && chromaAvatar && typeof chromaAvatar.updateState === 'function') {
+                try { chromaAvatar.updateState(state); } catch(e) {}
             }
 
-            // Subtitle & Speech Sync
+            // Apply Layout & Safe Zones via LiveLayoutEngine
+            try {
+                LiveLayoutEngine.apply({
+                    mcWrapper: mcWrapper,
+                    canvasEl: canvas,
+                    videoEl: overlayVideo,
+                    pipContainer: pipContainer,
+                    pipVideoEl: pipVideo,
+                    bubbleEl: bubble,
+                    tagEl: null
+                }, state, localVideoBlobs, { forceVideoMode: true });
+
+                // Studio Config Override for MC Visibility & Position
+                let mcCfg = state.studio_config || {};
+                try {
+                    const raw = localStorage.getItem('scmd_studio_custom_config');
+                    if (raw) {
+                        const l = JSON.parse(raw);
+                        mcCfg = {
+                            layer3_mc_enabled: mcCfg.layer3_mc_enabled !== undefined ? mcCfg.layer3_mc_enabled : l.layer3?.enabled,
+                            layer3_mc_position: mcCfg.layer3_mc_position || l.layer3?.position,
+                        };
+                    }
+                } catch(e) {}
+
+                if (mcWrapper) {
+                    if (mcCfg.layer3_mc_enabled === false) {
+                        mcWrapper.style.display = 'none';
+                    } else {
+                        mcWrapper.style.display = 'flex';
+                        const pos = mcCfg.layer3_mc_position || 'AUTO_ROAM';
+                        if (pos === 'AUTO_ROAM') {
+                            if (mc && typeof mc.setRoamMode === 'function') mc.setRoamMode(true);
+                            mcWrapper.className = 'layer-mascot mc-floating-wrapper pos-mid-right pos-bottom-right floating-hover';
+                        } else if (pos === 'MID_LEFT' || pos === 'BOTTOM_LEFT') {
+                            if (mc && typeof mc.setRoamMode === 'function') mc.setRoamMode(false);
+                            mcWrapper.className = 'layer-mascot mc-floating-wrapper pos-mid-left pos-bottom-left floating-hover';
+                        } else if (pos === 'MID_CENTER' || pos === 'CENTER') {
+                            if (mc && typeof mc.setRoamMode === 'function') mc.setRoamMode(false);
+                            mcWrapper.className = 'layer-mascot mc-floating-wrapper pos-mid-center pos-center floating-hover';
+                        } else {
+                            if (mc && typeof mc.setRoamMode === 'function') mc.setRoamMode(false);
+                            mcWrapper.className = 'layer-mascot mc-floating-wrapper pos-mid-right pos-bottom-right floating-hover';
+                        }
+                    }
+                }
+            } catch(e) {
+                console.warn('[LiveLayoutEngine] apply error:', e);
+            }
+
+            // Update 3-State Product Card
+            updateProductCardState(state);
+
+            // Subtitle Display (Pure visual subtitle, no automatic speech loop)
             if (state.current_segment_script) {
                 bubble.innerText = state.current_segment_script;
                 bubble.classList.add('active');
-                if (typeof LiveSpeechEngine !== 'undefined') {
-                    LiveSpeechEngine.speak(state.current_segment_script);
-                }
-            } else if (state.assistant_state === 'SPEAKING') {
-                const spk = `${state.product_name}: Ưu đãi giảm ${state.discount_percent}%, săn ngay nhé!`;
-                bubble.innerText = spk;
+            } else if (state.product_name && state.discount_percent) {
+                bubble.innerText = `${state.product_name}: Ưu đãi giảm ${state.discount_percent}%, săn ngay nhé!`;
                 bubble.classList.add('active');
+            }
+
+            // EVENT C: Order Celebration Trigger (Event-Driven Speech & Sounds)
+            const isCelebrationState = (state.current_mc_action_type === 'CELEBRATE' || state.mc_state === 'CELEBRATING' || state.current_scene === 'SOCIAL_PROOF');
+            const celebrationEventKey = state.current_mc_action_id || (state.last_order_id ? 'order_' + state.last_order_id : null);
+
+            if (isCelebrationState && celebrationEventKey && window.__lastHandledCelebrateKey !== celebrationEventKey) {
+                window.__lastHandledCelebrateKey = celebrationEventKey;
+                celebrationToast.classList.add('show');
+                if (mcWrapper) mcWrapper.classList.add('reaction-burst');
+                const buyerName = state.last_buyer_name || state.buyer_name || 'Quý Khách';
+                if (mc && typeof mc.triggerVictoryCelebration === 'function') {
+                    mc.triggerVictoryCelebration(buyerName);
+                } else if (mc && typeof mc.triggerCelebration === 'function') {
+                    mc.triggerCelebration(buyerName);
+                }
                 if (typeof LiveSpeechEngine !== 'undefined') {
-                    LiveSpeechEngine.speak(spk);
+                    LiveSpeechEngine.playOrderCelebration();
+                    LiveSpeechEngine.speak(`Dạ shop em xin chúc mừng và cảm ơn ${buyerName} vừa chốt đơn thành công siêu phẩm ạ!`, { interrupt: true });
+                }
+                setTimeout(() => {
+                    celebrationToast.classList.remove('show');
+                    if (mcWrapper) mcWrapper.classList.remove('reaction-burst');
+                }, 3500);
+            }
+
+            // EVENT D: Flash Sale Deal Alert Trigger
+            const isFlashSaleState = (state.current_scene === 'PROMOTION' || (state.pinned_product && state.pinned_product.is_flash_sale));
+            const flashSaleKey = 'flash_' + (state.pinned_product?.product_id || state.current_product_id || 'active');
+
+            if (isFlashSaleState && window.__lastHandledFlashKey !== flashSaleKey) {
+                window.__lastHandledFlashKey = flashSaleKey;
+                if (typeof LiveSpeechEngine !== 'undefined') {
+                    LiveSpeechEngine.playDealAlert();
                 }
             }
 
-            // Tag status
-            if (tag) {
-                tag.innerText = `${state.operating_mode || 'AUTO'} | ${state.current_segment_title || state.mc_state || 'LIVE'}`;
-            }
-
-            // Celebration trigger
-            if (state.current_mc_action_type === 'CELEBRATE' || state.mc_state === 'CELEBRATING') {
-                celebrationToast.classList.add('show');
-                setTimeout(() => celebrationToast.classList.remove('show'), 4000);
-            }
-
-            // Acknowledge visual frame render
+            // Telemetry ACK
             sendTelemetryAck(state.current_product_id);
         }
 
-        async function pollOverlayState() {
+        // Adaptive State-Aware Polling Engine (BUG-10)
+        let isOverlayPollInflight = false;
+        let overlayPollTimer = null;
+        let lastKnownLiveActive = false;
+
+        function getOverlayAdaptivePollInterval() {
+            const isVisible = document.visibilityState === 'visible';
+            if (isVisible) {
+                return lastKnownLiveActive ? 1000 : 2500;
+            } else {
+                return lastKnownLiveActive ? 5000 : 15000;
+            }
+        }
+
+        function scheduleNextOverlayPoll(delayMs = null) {
+            if (overlayPollTimer) clearTimeout(overlayPollTimer);
+            const delay = delayMs !== null ? delayMs : getOverlayAdaptivePollInterval();
+            overlayPollTimer = setTimeout(fetchStatePoll, delay);
+        }
+
+        async function fetchStatePoll() {
+            if (isOverlayPollInflight) return;
+            isOverlayPollInflight = true;
             try {
                 const res = await fetch('/api/state');
                 if (res.ok) {
                     const data = await res.json();
+                    lastKnownLiveActive = (data.live_status === 'LIVE' || data.is_running === true);
                     renderOverlay(data);
                 }
-            } catch (err) {}
+            } catch(e) {
+            } finally {
+                isOverlayPollInflight = false;
+                scheduleNextOverlayPoll();
+            }
         }
 
-        setInterval(pollOverlayState, 300);
-        pollOverlayState();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                fetchStatePoll();
+            } else {
+                scheduleNextOverlayPoll();
+            }
+        });
+
+        window.addEventListener('storage', () => {
+            fetchStatePoll();
+        });
+
+        // Startup Sequence: Immediate polling first (0ms latency), background IDB load
+        fetchStatePoll();
+        try {
+            initVideos().catch(() => {});
+        } catch(e) {}
     </script>
 </body>
 </html>

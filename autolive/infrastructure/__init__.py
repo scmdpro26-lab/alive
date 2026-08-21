@@ -1,8 +1,11 @@
 """
-Infrastructure package for event bus, logging, replay engine, and observability.
+Infrastructure layer package.
+Contains lightweight event bus, persistence, replay engines, and system utilities.
 """
 
-from autolive.infrastructure.event_bus import EventBus
-from autolive.infrastructure.replay_engine import EventReplayEngine
+from autolive.infrastructure.event_bus import SimpleEventBus, EventBus
 
-__all__ = ["EventBus", "EventReplayEngine"]
+__all__ = [
+    "SimpleEventBus",
+    "EventBus",
+]

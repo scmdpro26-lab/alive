@@ -4,7 +4,7 @@ Enforces single active pin invariant and safe queue rotations.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional, Dict
+from typing import List, Optional
 
 from autolive.domain.models.enums import ProductLifecycleState, ProductPinState
 from autolive.domain.models.live_product import LiveProduct

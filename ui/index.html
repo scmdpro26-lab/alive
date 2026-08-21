@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SCMD Auto Live Pro v4.0 — AI Autonomous Live Commerce Control Center</title>
+  <title>SCMD Auto Live Pro — AI Autonomous Live Commerce Control Center</title>
   
   <!-- Tailwind CSS & FontAwesome Icons -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -56,37 +56,56 @@
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.35; transform: scale(0.85); }
     }
+    @keyframes heroGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+      50% { box-shadow: 0 0 24px 4px rgba(16, 185, 129, 0.25); }
+    }
+    @keyframes statusPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
     .animate-pulse-live { animation: pulseLive 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    .animate-hero-glow { animation: heroGlow 2.4s ease-in-out infinite; }
+    .animate-status-pulse { animation: statusPulse 1.8s ease-in-out infinite; }
     .card-panel { background: #0d1322; border: 1px solid rgba(45, 58, 88, 0.7); }
     .metric-card { background: #131b2e; border: 1px solid #23304d; transition: all 0.2s ease; }
     .metric-card:hover { border-color: #3b82f6; transform: translateY(-1px); }
+    .hero-btn { transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .hero-btn:hover { transform: scale(1.02); }
+    .hero-btn:active { transform: scale(0.98); }
+    .preset-chip { transition: all 0.15s ease; border: 1px solid rgba(45, 58, 88, 0.8); }
+    .preset-chip:hover { border-color: #10b981; background: rgba(16, 185, 129, 0.08); transform: translateY(-1px); }
+    .preset-chip.active { border-color: #10b981; background: rgba(16, 185, 129, 0.15); }
+    .status-widget { background: linear-gradient(135deg, #0d1322 0%, #131b2e 100%); border: 1px solid rgba(45, 58, 88, 0.9); }
+    .sale-chip { transition: all 0.15s ease; }
+    .sale-chip:hover { transform: translateY(-1px); filter: brightness(1.1); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
 
   <!-- ========================================================================= -->
-  <!-- 1. TOP HEADER: Session State, Operating Mode, OBS Launcher & Telemetry    -->
+  <!-- 1. TOP HEADER: Session State, Operating Mode, 1-Click Live & Tools        -->
   <!-- ========================================================================= -->
-  <header class="w-full bg-dark-900 border-b border-dark-800 px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-50 shadow-md">
+  <header class="w-full bg-dark-900 border-b border-dark-800 px-4 py-2 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50 shadow-md">
     
     <!-- Brand & Status -->
-    <div class="flex items-center gap-3.5">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-emerald-400 flex items-center justify-center shadow-md shadow-brand-500/20 text-white font-black text-lg">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 to-emerald-400 flex items-center justify-center shadow-md shadow-brand-500/20 text-white font-black text-base">
         <i class="fa-solid fa-bolt"></i>
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="font-extrabold text-base tracking-tight text-white">SCMD AUTO LIVE PRO</h1>
-          <span class="text-[10px] font-bold uppercase tracking-wider bg-brand-500/20 text-brand-400 border border-brand-500/30 px-2 py-0.5 rounded font-mono">
-            v4.0.0
+          <h1 class="font-black text-sm tracking-tight text-white">SCMD AUTO LIVE PRO</h1>
+          <span id="appVersionBadge" class="text-[9px] font-bold uppercase tracking-wider bg-brand-500/20 text-brand-400 border border-brand-500/30 px-1.5 py-0.5 rounded font-mono">
+            v4.5.0
           </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30">
-            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse-live"></span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse-live"></span>
             LIVE 24/7
           </span>
         </div>
-        <div class="text-xs text-slate-400 font-mono mt-0.5 flex items-center gap-3">
-          <span>THỜI GIAN: <strong id="liveTimerText" class="text-slate-200">00:15:42</strong></span>
+        <div class="text-[10px] text-slate-400 font-mono flex items-center gap-2">
+          <span>THỜI GIAN: <strong id="liveTimerText" class="text-slate-200">00:00:00</strong></span>
           <span class="text-slate-600">|</span>
           <span id="telemetryStatusBadge" class="flex items-center gap-1 text-emerald-400 font-semibold">
             <i class="fa-solid fa-shield-halved"></i> OUTPUT VERIFIED (OBS 9:16)
@@ -97,155 +116,197 @@
 
     <!-- Operating Mode Selector (MANUAL / ASSISTED / AUTONOMOUS) -->
     <div class="flex items-center bg-dark-950 p-1 rounded-xl border border-dark-750">
-      <button onclick="setOperatingMode('MANUAL')" id="btnModeManual" class="px-3 py-1 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition">
+      <button onclick="setOperatingMode('MANUAL')" id="btnModeManual" class="px-2.5 py-1 text-[11px] font-bold rounded-lg text-slate-400 hover:text-white transition">
         <i class="fa-solid fa-hand"></i> Thủ Công
       </button>
-      <button onclick="setOperatingMode('ASSISTED')" id="btnModeAssisted" class="px-3 py-1 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition">
+      <button onclick="setOperatingMode('ASSISTED')" id="btnModeAssisted" class="px-2.5 py-1 text-[11px] font-bold rounded-lg text-slate-400 hover:text-white transition">
         <i class="fa-solid fa-user-gear"></i> Bán Tự Động
       </button>
-      <button onclick="setOperatingMode('AUTONOMOUS')" id="btnModeAutonomous" class="px-3 py-1 text-xs font-bold rounded-lg bg-brand-500 text-dark-950 shadow-sm transition">
+      <button onclick="setOperatingMode('AUTONOMOUS')" id="btnModeAutonomous" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-brand-500 text-dark-950 shadow-sm transition">
         <i class="fa-solid fa-wand-magic-sparkles"></i> AI Tự Động 100%
       </button>
     </div>
 
-    <!-- Quick Action Controls -->
-    <div class="flex items-center gap-2.5">
-      <a href="/studio.html" class="px-3.5 py-1.5 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-xs font-bold rounded-xl text-slate-200 flex items-center gap-1.5 transition">
+    <!-- 1-Click Master Launch & Quick Tools -->
+    <div class="flex items-center gap-2">
+      <!-- 🚀 MASTER 1-CLICK LAUNCH BUTTON -->
+      <button
+        id="btnHeroLaunch"
+        onclick="triggerMasterOneClickLive()"
+        class="hero-btn animate-hero-glow py-1.5 px-3.5 bg-gradient-to-r from-emerald-500 via-brand-500 to-teal-500 text-dark-950 font-black rounded-xl shadow-md shadow-emerald-500/20 flex items-center gap-2 text-xs tracking-tight"
+        aria-label="Bắt đầu phiên live bán hàng tự động"
+      >
+        <i class="fa-solid fa-rocket text-sm"></i>
+        <span>🚀 BẮT ĐẦU TREO LIVE</span>
+      </button>
+
+      <a href="/studio.html" class="px-3 py-1.5 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-xs font-bold rounded-xl text-slate-200 flex items-center gap-1.5 transition">
         <i class="fa-solid fa-sliders text-purple-400"></i> Studio Setup
       </a>
-      <button onclick="triggerObsAutoSetup()" class="px-3.5 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
+      <button onclick="triggerObsAutoSetup()" class="px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
         <i class="fa-solid fa-play"></i> Mở OBS 9:16
       </button>
-      <button onclick="triggerEmergencyStop()" class="px-3.5 py-1.5 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-400 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
-        <i class="fa-solid fa-hand"></i> Dừng Khẩn Cấp
+      <button onclick="triggerEmergencyStop()" class="px-3 py-1.5 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-400 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-hand"></i> Dừng
       </button>
     </div>
   </header>
 
   <!-- ========================================================================= -->
-  <!-- 2. QUICK LAUNCH & ATMOSPHERE CONTROL BAR (DÀNH CHO NGƯỜI KHÔNG RÀNH CN)    -->
+  <!-- 2. MAIN PRO WORKSPACE: 3-Column Compact Balanced Layout                   -->
   <!-- ========================================================================= -->
-  <section class="w-full bg-dark-850 border-b border-dark-800 px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
-    
-    <!-- 1-Click Master Launch Button -->
-    <button onclick="triggerMasterOneClickLive()" class="py-2 px-4 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 text-dark-950 font-black rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-2 text-xs transition transform hover:scale-[1.02]">
-      <i class="fa-solid fa-rocket text-sm"></i>
-      <span>1-CHẠM BẮT ĐẦU TREO LIVE BÁN HÀNG TỰ ĐỘNG</span>
-    </button>
-
-    <!-- Background Music & Audio Atmosphere Controls -->
-    <div class="flex items-center gap-2 bg-dark-950 px-3 py-1.5 rounded-xl border border-dark-750">
-      <span class="text-slate-400 font-bold flex items-center gap-1.5">
-        <i class="fa-solid fa-music text-purple-400"></i> Không Khí Live:
-      </span>
-      <button onclick="toggleMusic()" id="btnBgMusic" class="px-2.5 py-1 bg-dark-800 hover:bg-dark-750 text-slate-300 rounded-lg font-bold flex items-center gap-1 transition">
-        <i class="fa-solid fa-play text-xs"></i> <span>Bật Nhạc Nền</span>
-      </button>
-      <button onclick="toggleAudioSpeech()" id="btnAudioToggle" class="px-2.5 py-1 bg-dark-800 hover:bg-dark-750 text-slate-300 rounded-lg font-bold flex items-center gap-1 transition">
-        <i class="fa-solid fa-volume-high text-xs"></i> <span>Âm Thanh MC</span>
-      </button>
-      <button onclick="playFx('ting')" class="px-2 py-1 bg-sky-950/60 hover:bg-sky-900/80 text-sky-300 border border-sky-800/40 rounded-lg font-bold transition">
-        🔔 Ting Ting
-      </button>
-      <button onclick="playFx('deal')" class="px-2 py-1 bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/40 rounded-lg font-bold transition">
-        ⚡ Còi Flash Sale
-      </button>
-      <button onclick="playFx('celebrate')" class="px-2 py-1 bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-800/40 rounded-lg font-bold transition">
-        🎉 Pháo Hoa Đơn Mới
-      </button>
-    </div>
-
-    <!-- Quick Industry Script Presets -->
-    <div class="flex items-center gap-1.5">
-      <span class="text-slate-400 font-bold text-[11px]">Chọn Ngành Hàng:</span>
-      <button onclick="loadIndustryPreset('fashion')" class="px-2 py-1 bg-dark-800 hover:bg-dark-750 text-slate-200 border border-dark-700 rounded-lg text-[11px] font-bold transition">
-        👕 Thời Trang
-      </button>
-      <button onclick="loadIndustryPreset('cosmetics')" class="px-2 py-1 bg-dark-800 hover:bg-dark-750 text-slate-200 border border-dark-700 rounded-lg text-[11px] font-bold transition">
-        💄 Mỹ Phẩm
-      </button>
-      <button onclick="loadIndustryPreset('home')" class="px-2 py-1 bg-dark-800 hover:bg-dark-750 text-slate-200 border border-dark-700 rounded-lg text-[11px] font-bold transition">
-        🍳 Gia Dụng
-      </button>
-    </div>
-  </section>
-
-  <!-- ========================================================================= -->
-  <!-- 3. MAIN WORKSPACE: 3-Column Layout                                         -->
-  <!-- ========================================================================= -->
-  <main class="flex-1 p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-[1920px] w-full mx-auto">
+  <main class="flex-1 p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3.5 max-w-[1920px] w-full mx-auto">
 
     <!-- ----------------------------------------------------------------------- -->
-    <!-- LEFT COLUMN: 9:16 Live Stream Monitor & Overlay Feed (Cols 3/12)        -->
+    <!-- LEFT COLUMN: 9:16 Live Stream Monitor & Overlay Feed (Cols 3.5/12)      -->
     <!-- ----------------------------------------------------------------------- -->
-    <div class="lg:col-span-3 flex flex-col gap-4">
+    <div class="lg:col-span-3 flex flex-col gap-3">
       
       <!-- Video Monitor Container -->
-      <div class="card-panel rounded-2xl p-3.5 flex flex-col">
-        <div class="flex items-center justify-between pb-3 border-b border-dark-800">
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-tv text-brand-400 text-sm"></i>
-            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Màn Hình OBS Stream (9:16)</span>
+      <div class="card-panel rounded-2xl p-3 flex flex-col">
+        <div class="flex items-center justify-between pb-2 border-b border-dark-800">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-tv text-brand-400 text-xs"></i>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Monitor Stream (9:16)</span>
           </div>
-          <a href="/mc-overlay.html" target="_blank" class="text-[11px] text-sky-400 hover:underline flex items-center gap-1">
+          <a href="/mc-overlay.html" target="_blank" class="text-[10px] text-sky-400 hover:underline flex items-center gap-1">
             <i class="fa-solid fa-arrow-up-right-from-square"></i> Mở Overlay
           </a>
         </div>
 
-        <!-- 9:16 Aspect Frame -->
-        <div class="relative w-full aspect-[9/16] bg-black rounded-xl overflow-hidden mt-3 border border-dark-750 shadow-inner">
-          <iframe id="overlayPreviewFrame" src="/mc-overlay.html" class="w-full h-full border-0 scale-100 origin-top-left"></iframe>
+        <!-- 9:16 Aspect Frame (Constrained to prevent screen overflow) -->
+        <div class="relative w-full aspect-[9/16] max-h-[380px] sm:max-h-[400px] bg-black rounded-xl overflow-hidden mt-2 border border-dark-750 shadow-inner mx-auto flex items-center justify-center">
+          <iframe id="overlayPreviewFrame" src="/mc-overlay.html" allow="autoplay; camera; microphone" class="w-full h-full border-0 scale-100 origin-top-left"></iframe>
         </div>
 
         <!-- Performer Telemetry Summary -->
-        <div class="mt-3 bg-dark-950 p-2.5 rounded-xl border border-dark-800 text-[11px] font-mono flex flex-col gap-1">
+        <div class="mt-2 bg-dark-950 p-2 rounded-xl border border-dark-800 text-[10px] font-mono flex flex-col gap-0.5">
           <div class="flex justify-between text-slate-400">
-            <span>MC Video Form:</span>
-            <span class="text-brand-400 font-bold">Người Thật Toàn Màn Hình</span>
+            <span>MC Avatar:</span>
+            <span class="text-brand-400 font-bold">3D Trong Suốt Bay Nổi</span>
           </div>
           <div class="flex justify-between text-slate-400">
-            <span>Độ trễ phản hồi AI:</span>
-            <span class="text-emerald-400 font-bold">~18ms</span>
+            <span>Vị trí:</span>
+            <span id="txtMCPos" class="text-purple-400 font-bold">Tự Động Bay</span>
           </div>
           <div class="flex justify-between text-slate-400">
-            <span>Trạng thái Frame:</span>
-            <span id="txtFrameStatus" class="text-sky-400 font-bold">ACK RENDERED</span>
+            <span>Trạng thái:</span>
+            <span id="txtFrameStatus" class="text-sky-400 font-bold">ACK RENDERED (OK)</span>
           </div>
+        </div>
+      </div>
+
+      <!-- ⚡ QUICK-ACTIONS TOOLBAR (Khi Đang Live) -->
+      <div class="card-panel rounded-2xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-bolt text-amber-400"></i> Phím Tác Vụ Nhanh (Quick-Actions)
+          </span>
+          <span class="text-[9px] font-mono text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/30">1-Click Live</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+          <button onclick="quickToggleMCPos()" id="btnQuickMCPos" class="py-2 px-2 rounded-xl bg-dark-800 hover:bg-dark-750 border border-sky-500/40 text-sky-200 flex items-center justify-center gap-1.5 transition shadow">
+            <i class="fa-solid fa-arrows-left-right text-sky-400"></i>
+            <span id="labelQuickMCPos">Đổi Góc MC</span>
+          </button>
+          <button onclick="quickToggleMCVisibility()" id="btnQuickMCHide" class="py-2 px-2 rounded-xl bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-200 flex items-center justify-center gap-1.5 transition shadow">
+            <i class="fa-solid fa-eye text-purple-400" id="iconQuickMCHide"></i>
+            <span id="labelQuickMCHide">Ẩn/Hiện MC</span>
+          </button>
+          <button onclick="quickToggleBGM()" id="btnQuickBGM" class="py-2 px-2 rounded-xl bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-200 flex items-center justify-center gap-1.5 transition shadow">
+            <i class="fa-solid fa-music text-pink-400" id="iconQuickBGM"></i>
+            <span id="labelQuickBGM">Mute/Unmute BGM</span>
+          </button>
+          <button onclick="quickUrgeOrder()" id="btnQuickUrge" class="py-2 px-2 rounded-xl bg-emerald-950/50 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-200 flex items-center justify-center gap-1.5 transition shadow">
+            <i class="fa-solid fa-comment-dots text-emerald-400"></i>
+            <span>💬 Chatbot Giục Mua</span>
+          </button>
+          <button onclick="quickTriggerCelebration()" id="btnQuickCelebrate" class="col-span-2 py-2 px-2 rounded-xl bg-gradient-to-r from-amber-600/30 to-red-600/30 hover:from-amber-600/50 hover:to-red-600/50 border border-amber-500/40 text-amber-200 flex items-center justify-center gap-1.5 transition shadow">
+            <i class="fa-solid fa-sparkles text-amber-400"></i>
+            <span>✨ Chatbot Ăn Mừng Đơn Hàng</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- AUDIO ATMOSPHERE CONTROLS -->
+      <div class="card-panel rounded-2xl p-3 flex flex-col gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
+          <i class="fa-solid fa-music text-purple-400"></i> Không Khí Live & Âm Thanh
+        </span>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="toggleMusic()" id="btnBgMusic" class="py-1.5 px-2 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-200 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-music text-purple-400"></i> <span>Bật Nhạc Nền</span>
+          </button>
+          <button onclick="toggleAudioSpeech()" id="btnAudioToggle" class="py-1.5 px-2 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-200 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-volume-high text-emerald-400"></i> <span>Âm Thanh MC</span>
+          </button>
+          <button onclick="toggleLiveVideoAudio()" id="btnLiveVideoAudio" class="col-span-2 py-1.5 px-2 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-200 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-volume-high text-sky-400"></i> <span>Tiếng Video Stream (100%)</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="playFx('ting')" title="Tiếng chuông mở giỏ hàng" class="flex-1 py-1.5 bg-sky-950/60 hover:bg-sky-900/80 text-sky-300 border border-sky-800/40 rounded-lg text-[11px] font-bold transition">🔔 Ting</button>
+          <button onclick="playFx('deal')" title="Còi Flash Sale" class="flex-1 py-1.5 bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/40 rounded-lg text-[11px] font-bold transition">⚡ Deal</button>
+          <button onclick="playFx('celebrate')" title="Pháo hoa đơn hàng mới" class="flex-1 py-1.5 bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-800/40 rounded-lg text-[11px] font-bold transition">🎉 Đơn</button>
+        </div>
+      </div>
+
+      <!-- Floating MC Position Controls -->
+      <div class="card-panel rounded-2xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase text-slate-300 flex items-center gap-1">
+            <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i> Vị Trí MC Bay Nổi
+          </span>
+          <span class="text-[9px] text-emerald-400 font-mono font-bold">ALPHA HUD</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button onclick="setMCPosition('BOTTOM_RIGHT', 'AUTO_ROAM')" id="btnPosAuto" class="py-1 px-2 rounded-lg bg-purple-600/30 border border-purple-500/50 hover:bg-purple-600/50 text-purple-200 font-bold text-[10px] flex items-center justify-center gap-1 transition">
+            <i class="fa-solid fa-robot text-[9px]"></i> Tự Động Bay
+          </button>
+          <button onclick="setMCPosition('BOTTOM_RIGHT', 'FIXED')" id="btnPosBR" class="py-1 px-2 rounded-lg bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-300 font-bold text-[10px] flex items-center justify-center gap-1 transition">
+            <i class="fa-solid fa-arrow-down-right text-[9px]"></i> Góc Phải
+          </button>
+          <button onclick="setMCPosition('BOTTOM_LEFT', 'FIXED')" id="btnPosBL" class="py-1 px-2 rounded-lg bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-300 font-bold text-[10px] flex items-center justify-center gap-1 transition">
+            <i class="fa-solid fa-arrow-down-left text-[9px]"></i> Góc Trái
+          </button>
+          <button onclick="setMCPosition('PIP_TOP_RIGHT', 'FIXED')" id="btnPosPIP" class="py-1 px-2 rounded-lg bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-300 font-bold text-[10px] flex items-center justify-center gap-1 transition">
+            <i class="fa-solid fa-arrow-up-right text-[9px]"></i> PIP Góc Trên
+          </button>
         </div>
       </div>
 
     </div>
 
     <!-- ----------------------------------------------------------------------- -->
-    <!-- CENTER COLUMN: Active Pinned Product & 1-Click Flash Sale (Cols 5/12)   -->
+    <!-- CENTER COLUMN: Active Pinned Product & Product Queue (Cols 5/12)        -->
     <!-- ----------------------------------------------------------------------- -->
-    <div class="lg:col-span-5 flex flex-col gap-4">
+    <div class="lg:col-span-5 flex flex-col gap-3">
 
       <!-- Active Pinned Product Box -->
-      <div class="card-panel rounded-2xl p-4 flex flex-col gap-3">
-        <div class="flex items-center justify-between pb-2 border-b border-dark-800">
+      <div class="card-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between pb-1.5 border-b border-dark-800">
           <div class="flex items-center gap-2">
-            <i class="fa-solid fa-thumbtack text-red-400 text-sm"></i>
-            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Sản Phẩm Đang Ghim Trên Stream</span>
+            <i class="fa-solid fa-thumbtack text-red-400 text-xs"></i>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Sản Phẩm Đang Ghim</span>
           </div>
           <span id="badgeFlashSale" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
-            ⚡ FLASH SALE -35%
+            🔥 ĐANG GHIM
           </span>
         </div>
 
         <!-- Product Card Content -->
-        <div class="flex items-center gap-4 bg-dark-950 p-3.5 rounded-xl border border-dark-750">
-          <div class="w-20 h-20 rounded-xl bg-dark-800 overflow-hidden border border-dark-700 flex-shrink-0 flex items-center justify-center">
-            <img id="activeProdImg" src="/assets/images/polo.jpg" alt="Active Product" class="w-full h-full object-cover">
+        <div class="flex items-center gap-3 bg-dark-950 p-3 rounded-xl border border-dark-750">
+          <div class="w-16 h-16 rounded-xl bg-dark-800 overflow-hidden border border-dark-700 flex-shrink-0 flex items-center justify-center">
+            <img id="activeProdImg" src="/assets/images/polo.jpg" alt="Active Product" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\' viewBox=\'0 0 100 100\'><rect width=\'100\' height=\'100\' fill=\'%231a243b\'/><text x=\'50\' y=\'55\' fill=\'%2310b981\' font-size=\'40\' text-anchor=\'middle\' dominant-baseline=\'middle\'>🛍️</text></svg>';">
           </div>
-          <div class="flex-1 min-w-0 flex flex-col gap-1">
-            <h3 id="activeProdName" class="font-extrabold text-sm text-white truncate">Áo Polo Thể Thao Cao Cấp</h3>
+          <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+            <h3 id="activeProdName" class="font-extrabold text-xs text-white truncate">Áo Polo Thể Thao Nam Cao Cấp</h3>
             <div class="flex items-baseline gap-2">
-              <span id="activeProdPrice" class="text-xl font-black text-red-500">194.000đ</span>
-              <span id="activeProdBasePrice" class="text-xs text-slate-400 line-through">299.000đ</span>
+              <span id="activeProdPrice" class="text-base font-black text-red-500">194.000đ</span>
+              <span id="activeProdBasePrice" class="text-[11px] text-slate-400 line-through">299.000đ</span>
             </div>
-            <div class="flex items-center gap-3 text-xs text-slate-400">
-              <span>Kho: <strong id="activeProdStock" class="text-brand-400">15</strong> chiếc</span>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span>Kho: <strong id="activeProdStock" class="text-brand-400">50</strong></span>
               <span>•</span>
               <span>Giá sàn: <strong id="activeProdFloorPrice" class="text-slate-300">150.000đ</strong></span>
             </div>
@@ -253,38 +314,73 @@
         </div>
 
         <!-- 1-Click Flash Sale & Commerce Controls -->
-        <div class="grid grid-cols-4 gap-2 pt-1">
-          <button onclick="triggerFlashSale(20)" class="py-2 px-2 bg-gradient-to-r from-amber-600/20 to-orange-600/20 hover:from-amber-600/30 hover:to-orange-600/30 border border-amber-500/30 text-amber-300 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition">
+        <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+          <button onclick="triggerFlashSale(20)" class="py-1.5 px-2 bg-gradient-to-r from-amber-600/20 to-orange-600/20 hover:from-amber-600/30 hover:to-orange-600/30 border border-amber-500/30 text-amber-300 rounded-xl text-[11px] font-extrabold flex flex-col items-center transition">
             <span>-20%</span>
-            <span class="text-[9px] font-normal text-amber-200/70">Flash Sale</span>
+            <span class="text-[8px] font-normal text-amber-200/70">Flash Sale</span>
           </button>
-          <button onclick="triggerFlashSale(35)" class="py-2 px-2 bg-gradient-to-r from-red-600/20 to-rose-600/20 hover:from-red-600/30 hover:to-rose-600/30 border border-red-500/30 text-red-300 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition">
+          <button onclick="triggerFlashSale(35)" class="py-1.5 px-2 bg-gradient-to-r from-red-600/20 to-rose-600/20 hover:from-red-600/30 hover:to-rose-600/30 border border-red-500/30 text-red-300 rounded-xl text-[11px] font-extrabold flex flex-col items-center transition">
             <span>-35%</span>
-            <span class="text-[9px] font-normal text-red-200/70">Deal Sốc</span>
+            <span class="text-[8px] font-normal text-red-200/70">Deal Sốc</span>
           </button>
-          <button onclick="triggerFlashSale(50)" class="py-2 px-2 bg-gradient-to-r from-purple-600/20 to-pink-600/20 hover:from-purple-600/30 hover:to-pink-600/30 border border-purple-500/30 text-purple-300 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition">
+          <button onclick="triggerFlashSale(50)" class="py-1.5 px-2 bg-gradient-to-r from-purple-600/20 to-pink-600/20 hover:from-purple-600/30 hover:to-pink-600/30 border border-purple-500/30 text-purple-300 rounded-xl text-[11px] font-extrabold flex flex-col items-center transition">
             <span>-50%</span>
-            <span class="text-[9px] font-normal text-purple-200/70">Xả Kho</span>
+            <span class="text-[8px] font-normal text-purple-200/70">Xả Kho</span>
           </button>
-          <button onclick="triggerUnpin()" class="py-2 px-2 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-300 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-0.5 transition">
-            <i class="fa-solid fa-ban text-xs"></i>
-            <span class="text-[9px]">Gỡ Ghim</span>
+          <button onclick="triggerUnpin()" class="py-1.5 px-2 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-300 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center transition">
+            <i class="fa-solid fa-ban text-[10px]"></i>
+            <span class="text-[8px]">Gỡ Ghim</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- INDUSTRY PRESETS & AUTOMATION CONTROLS -->
+      <div class="card-panel rounded-2xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Chọn Ngành Hàng & Tự Động Hóa</span>
+          <span id="presetLoadingBadge" class="hidden text-[9px] font-bold text-brand-400 animate-status-pulse">Đang nạp...</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button id="presetBtnFashion" onclick="loadIndustryPreset('fashion')" class="preset-chip py-1 px-1.5 bg-dark-800 text-slate-200 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1">
+            👕 <span>Thời Trang</span>
+          </button>
+          <button id="presetBtnCosmetics" onclick="loadIndustryPreset('cosmetics')" class="preset-chip py-1 px-1.5 bg-dark-800 text-slate-200 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1">
+            💄 <span>Mỹ Phẩm</span>
+          </button>
+          <button id="presetBtnHome" onclick="loadIndustryPreset('home')" class="preset-chip py-1 px-1.5 bg-dark-800 text-slate-200 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1">
+            🍳 <span>Gia Dụng</span>
+          </button>
+          <button id="presetBtnAccessories" onclick="loadIndustryPreset('accessories')" class="preset-chip py-1 px-1.5 bg-dark-800 text-slate-200 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1">
+            👜 <span>Phụ Kiện</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+          <button id="btnFlashTimer" onclick="toggleFlashTimer()" class="py-1 px-2 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-200 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1 transition">
+            <span id="flashTimerIcon">⏰</span>
+            <span id="flashTimerLabel">Timer: Bật</span>
+          </button>
+          <button id="btnSequencer" onclick="toggleSequencer()" class="py-1 px-2 bg-dark-800 hover:bg-dark-750 border border-dark-700 text-slate-200 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1 transition">
+            <span id="sequencerIcon">🔄</span>
+            <span id="sequencerLabel">Xả Kho: Tắt</span>
+          </button>
+          <button onclick="forceRotateProduct()" class="py-1 px-2 bg-sky-950/60 hover:bg-sky-900/80 border border-sky-800/40 text-sky-300 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1 transition">
+            ⏭️ <span>Đổi Sp</span>
           </button>
         </div>
       </div>
 
       <!-- Live Product Queue Manager -->
-      <div class="card-panel rounded-2xl p-4 flex flex-col gap-3 flex-1">
-        <div class="flex items-center justify-between pb-2 border-b border-dark-800">
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-layer-group text-sky-400 text-sm"></i>
-            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Hàng Đợi Sản Phẩm Phiên Live (Queue)</span>
+      <div class="card-panel rounded-2xl p-3.5 flex flex-col gap-2 flex-1">
+        <div class="flex items-center justify-between pb-1.5 border-b border-dark-800">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-layer-group text-sky-400 text-xs"></i>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Hàng Đợi Sản Phẩm (Queue)</span>
           </div>
-          <span id="txtQueueCount" class="text-xs text-slate-400 font-mono">3 sản phẩm</span>
+          <span id="txtQueueCount" class="text-[11px] text-slate-400 font-mono">4 sản phẩm</span>
         </div>
 
         <!-- Product Queue List -->
-        <div id="productQueueContainer" class="flex flex-col gap-2.5 overflow-y-auto max-h-[360px] pr-1">
+        <div id="productQueueContainer" class="flex flex-col gap-2 overflow-y-auto max-h-[260px] pr-1">
           <!-- Populated dynamically via JS -->
         </div>
       </div>
@@ -294,76 +390,107 @@
     <!-- ----------------------------------------------------------------------- -->
     <!-- RIGHT COLUMN: Real-time Comments & Conversion Funnel (Cols 4/12)        -->
     <!-- ----------------------------------------------------------------------- -->
-    <div class="lg:col-span-4 flex flex-col gap-4">
+    <div class="lg:col-span-4 flex flex-col gap-3">
 
       <!-- Live Commerce KPI Funnel Card -->
-      <div class="card-panel rounded-2xl p-4 flex flex-col gap-3">
-        <div class="flex items-center justify-between pb-2 border-b border-dark-800">
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-chart-line text-brand-400 text-sm"></i>
-            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Phễu Chuyển Đổi Thực Tế (Funnel KPI)</span>
+      <div class="card-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between pb-1.5 border-b border-dark-800">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-chart-line text-brand-400 text-xs"></i>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Phễu Doanh Thu & Đơn Hàng</span>
           </div>
-          <span class="text-[10px] font-mono text-slate-400">Confidence: 95%</span>
+          <span class="text-[9px] font-mono text-slate-400">Live Telemetry</span>
         </div>
 
         <!-- 4-Stage Funnel Metrics -->
         <div class="grid grid-cols-2 gap-2">
-          <div class="metric-card p-2.5 rounded-xl flex flex-col">
-            <span class="text-[11px] text-slate-400">Lượt Xem (Impressions)</span>
-            <span id="kpiImpressions" class="text-lg font-extrabold text-white">350</span>
+          <div class="metric-card p-2 rounded-xl flex flex-col">
+            <span class="text-[10px] text-slate-400">Lượt Xem (Views)</span>
+            <span id="kpiImpressions" class="text-base font-black text-white">0</span>
           </div>
-          <div class="metric-card p-2.5 rounded-xl flex flex-col">
-            <span class="text-[11px] text-slate-400">Mở Giỏ Hàng (Cart Opens)</span>
-            <span id="kpiCartOpens" class="text-lg font-extrabold text-sky-400">32</span>
+          <div class="metric-card p-2 rounded-xl flex flex-col">
+            <span class="text-[10px] text-slate-400">Mở Giỏ Hàng</span>
+            <span id="kpiCartOpens" class="text-base font-black text-sky-400">0</span>
           </div>
-          <div class="metric-card p-2.5 rounded-xl flex flex-col">
-            <span class="text-[11px] text-slate-400">Đơn Hàng (Orders Paid)</span>
-            <span id="kpiOrdersPaid" class="text-lg font-extrabold text-emerald-400">8</span>
+          <div class="metric-card p-2 rounded-xl flex flex-col">
+            <span class="text-[10px] text-slate-400">Đơn Hàng (Paid)</span>
+            <span id="kpiOrdersPaid" class="text-base font-black text-emerald-400">0</span>
           </div>
-          <div class="metric-card p-2.5 rounded-xl flex flex-col">
-            <span class="text-[11px] text-slate-400">Doanh Thu (GMV)</span>
-            <span id="kpiRevenue" class="text-lg font-black text-brand-400">1.762.000đ</span>
+          <div class="metric-card p-2 rounded-xl flex flex-col">
+            <span class="text-[10px] text-slate-400">Doanh Thu (GMV)</span>
+            <span id="kpiRevenue" class="text-base font-black text-brand-400">0đ</span>
+          </div>
+        </div>
+
+        <!-- REAL TIKTOK LIVE CONNECTOR -->
+        <div class="pt-2 border-t border-dark-800 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1">
+              <i class="fa-brands fa-tiktok text-pink-400 text-xs"></i>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Kết Nối TikTok Live Thật</span>
+            </div>
+            <span id="tiktokStatusBadge" class="text-[9px] font-bold text-slate-500">Chưa kết nối</span>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="txtTikTokUsername" type="text" placeholder="@ten_kenh_tiktok" class="flex-1 px-2.5 py-1 bg-dark-950 border border-dark-700 text-slate-200 text-xs rounded-xl focus:border-brand-500 focus:outline-none placeholder:text-slate-600 font-mono">
+            <button id="btnTikTokConnect" onclick="toggleTikTokLiveConnect()" class="py-1 px-3 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-bold rounded-xl flex items-center gap-1 transition">
+              <i class="fa-solid fa-tower-broadcast text-[10px]"></i> <span>Kết Nối</span>
+            </button>
           </div>
         </div>
 
         <!-- Simulator Injection Controls -->
-        <div class="pt-2 border-t border-dark-800 flex flex-col gap-1.5">
+        <div class="pt-1.5 border-t border-dark-800 flex flex-col gap-1">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Giả Lập Tín Hiệu Live (Offline Test)</span>
           <div class="grid grid-cols-3 gap-1.5">
-            <button onclick="injectSimulatedComment('size')" class="py-1.5 px-2 bg-dark-800 hover:bg-dark-750 text-slate-300 text-[11px] font-medium rounded-lg transition">
+            <button onclick="injectSimulatedComment('size', this)" class="py-1 px-1.5 bg-dark-800 hover:bg-dark-750 text-slate-300 text-[10px] font-medium rounded-lg transition">
               💬 Hỏi Size
             </button>
-            <button onclick="injectSimulatedComment('price')" class="py-1.5 px-2 bg-dark-800 hover:bg-dark-750 text-slate-300 text-[11px] font-medium rounded-lg transition">
+            <button onclick="injectSimulatedComment('price', this)" class="py-1 px-1.5 bg-dark-800 hover:bg-dark-750 text-slate-300 text-[10px] font-medium rounded-lg transition">
               💬 Chê Giá
             </button>
-            <button onclick="injectSimulatedOrder()" class="py-1.5 px-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-[11px] font-bold rounded-lg border border-emerald-500/30 transition">
+            <button onclick="injectSimulatedOrder(this)" class="py-1 px-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-[10px] font-bold rounded-lg border border-emerald-500/30 transition">
               🛒 Mua Hàng
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Real-time In-Stream Signal & AI Speech Feed -->
-      <div class="card-panel rounded-2xl p-4 flex flex-col gap-3 flex-1">
-        <div class="flex items-center justify-between pb-2 border-b border-dark-800">
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-comments text-purple-400 text-sm"></i>
-            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Nhật Ký Tương Tác & Phản Hồi AI</span>
+      <!-- Real-time In-Stream Signal, AI Speech & System Activity Diary -->
+      <div class="card-panel rounded-2xl p-3.5 flex flex-col gap-2 flex-1">
+        <div class="flex items-center justify-between pb-1.5 border-b border-dark-800">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-clock-rotate-left text-purple-400 text-xs"></i>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-200">Nhật Ký Tương Tác & Hệ Thống</span>
+          </div>
+          <!-- Tab selector -->
+          <div class="flex items-center bg-dark-950 p-0.5 rounded-lg border border-dark-750 text-[10px] font-bold">
+            <button onclick="switchDiaryTab('chat')" id="tabDiaryChat" class="px-2 py-0.5 rounded bg-brand-500 text-dark-950 transition">
+              💬 Tương Tác
+            </button>
+            <button onclick="switchDiaryTab('system')" id="tabDiarySystem" class="px-2 py-0.5 rounded text-slate-400 hover:text-slate-200 transition">
+              📜 Thao Tác Shop & AI
+            </button>
           </div>
         </div>
 
-        <!-- Chat Stream Log -->
-        <div id="liveChatLog" class="flex flex-col gap-2 overflow-y-auto max-h-[300px] pr-1 font-sans text-xs">
-          <div class="p-2.5 rounded-xl bg-dark-950 border border-dark-800 flex flex-col gap-1">
-            <div class="flex items-center justify-between text-slate-400 text-[11px]">
+        <!-- Tab 1: Chat Stream Log -->
+        <div id="liveChatLog" class="flex flex-col gap-1.5 overflow-y-auto max-h-[240px] pr-1 font-sans text-xs">
+          <div class="p-2 rounded-xl bg-dark-950 border border-dark-800 flex flex-col gap-0.5">
+            <div class="flex items-center justify-between text-slate-400 text-[10px]">
               <strong class="text-sky-400">Minh Tuấn</strong>
               <span>Vừa xong</span>
             </div>
-            <p class="text-slate-200 font-medium">Em vừa chốt 1 áo size L nha shop</p>
-            <div class="mt-1 p-2 rounded-lg bg-purple-950/40 border border-purple-800/40 text-purple-200 text-[11px]">
+            <p class="text-slate-200 font-medium text-[11px]">Em vừa chốt 1 áo size L nha shop</p>
+            <div class="mt-0.5 p-1.5 rounded-lg bg-purple-950/40 border border-purple-800/40 text-purple-200 text-[10px]">
               🤖 <strong>AI Phản Hồi:</strong> Dạ em cảm ơn bác Minh Tuấn đã ủng hộ shop nha! Shop sẽ gói hàng gửi đi ngay ạ!
             </div>
           </div>
+        </div>
+
+        <!-- Tab 2: System Activity Diary Log (Chủ Shop Click & Hệ Thống Phản Hồi) -->
+        <div id="systemActivityDiaryLog" class="hidden flex-col gap-1.5 overflow-y-auto max-h-[240px] pr-1 font-sans text-xs">
+          <!-- Dynamic Items inserted by JS -->
         </div>
       </div>
 
@@ -372,10 +499,86 @@
   </main>
 
   <!-- Client Logic -->
-  <script src="mc_renderer.js?v=4.0"></script>
-  <script src="video_store.js?v=4.0"></script>
-  <script src="layout_resolver.js?v=4.0"></script>
-  <script src="mc_speech.js?v=4.0"></script>
-  <script src="app.js?v=4.0"></script>
+  <script src="mc_renderer.js?v=11.0"></script>
+  <script src="video_store.js?v=11.0"></script>
+  <script src="layout_resolver.js?v=11.0"></script>
+  <script src="mc_speech.js?v=11.0"></script>
+  <script src="app.js?v=11.0"></script>
+
+  <!-- ================================================================ -->
+  <!-- MODAL: HƯỚNG DẪN KẾT NỐI OBS -> TIKTOK LIVE STUDIO                 -->
+  <!-- ================================================================ -->
+  <div id="tiktokConnectModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.8);backdrop-filter:blur(8px)">
+    <div class="bg-dark-900 border border-sky-500/50 rounded-3xl p-6 lg:p-8 max-w-lg w-full shadow-2xl flex flex-col gap-5 text-slate-100">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between border-b border-dark-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-dark-950 font-black shadow-lg shadow-emerald-500/20">
+            <i class="fa-solid fa-satellite-dish text-base"></i>
+          </div>
+          <div>
+            <h2 class="text-sm lg:text-base font-black text-white">Đã Tạo Đường Dẫn Live Lên OBS & TikTok</h2>
+            <p class="text-[11px] text-emerald-400 font-semibold">Phòng Live S-Live đã nạp video & kịch bản sẵn sàng!</p>
+          </div>
+        </div>
+        <button onclick="closeTikTokConnectModal()" class="w-7 h-7 rounded-full bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+
+      <!-- 2-Step Connection Guide -->
+      <div class="flex flex-col gap-3.5 text-xs">
+        
+        <!-- Step 1: OBS Studio -->
+        <div class="p-3.5 rounded-2xl bg-dark-950 border border-dark-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-sky-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-tv"></i> BƯỚC 1: ĐƯỜNG DẪN VIDEO LÊN OBS STUDIO
+            </span>
+            <span class="text-[10px] text-emerald-400 font-mono font-bold">Tự Động 9:16</span>
+          </div>
+          <p class="text-slate-300 text-[11px] leading-relaxed">
+            Hệ thống đã tự động cấu hình Scene <strong>SCMD_Auto_Live (1080x1920)</strong> trong OBS Studio. Bạn chỉ cần mở OBS lên hoặc copy link Browser Source bên dưới:
+          </p>
+          <div class="flex items-center gap-2">
+            <input type="text" readonly value="http://localhost:8000/mc-overlay.html" class="flex-1 bg-dark-900 border border-dark-750 rounded-xl px-3 py-1.5 text-xs text-sky-300 font-mono select-all">
+            <button id="btnCopyOverlayUrl" onclick="copyOverlayUrl()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-xs flex items-center gap-1 shadow transition">
+              <i class="fa-solid fa-copy"></i> Copy Link Overlay
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: TikTok Live Studio -->
+        <div class="p-3.5 rounded-2xl bg-dark-950 border border-pink-500/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-pink-400 flex items-center gap-1.5">
+              <i class="fa-brands fa-tiktok"></i> BƯỚC 2: PHÁT LÊN TIKTOK LIVE STUDIO
+            </span>
+            <span class="text-[10px] text-pink-300 font-mono font-bold">1-Click Cam Ảo</span>
+          </div>
+          <div class="space-y-1.5 text-slate-300 text-[11px] leading-relaxed">
+            <div class="flex items-start gap-2">
+              <span class="w-4 h-4 rounded-full bg-pink-500/20 text-pink-400 font-bold flex items-center justify-center shrink-0 text-[10px]">1</span>
+              <span>Trong phần mềm <strong>OBS Studio</strong>, bấm nút <strong>"Start Virtual Camera" (Khởi động Camera ảo)</strong> ở góc dưới bên phải.</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="w-4 h-4 rounded-full bg-pink-500/20 text-pink-400 font-bold flex items-center justify-center shrink-0 text-[10px]">2</span>
+              <span>Mở <strong>TikTok Live Studio</strong> &rarr; Bấm <strong>Thêm Nguồn (Add Source)</strong> &rarr; Chọn <strong>Camera</strong> &rarr; Chọn nguồn <strong>"OBS Virtual Camera"</strong>!</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Action Button -->
+      <button onclick="closeTikTokConnectModal()" class="w-full py-3 bg-gradient-to-r from-emerald-500 via-brand-500 to-teal-400 text-dark-950 font-black rounded-2xl shadow-xl shadow-emerald-500/20 text-xs flex items-center justify-center gap-2 hover:opacity-95 transition">
+        <i class="fa-solid fa-circle-check"></i>
+        <span>ĐÃ HIỂU & BẮT ĐẦU PHÁT LIVE NGAY</span>
+      </button>
+
+    </div>
+  </div>
+
 </body>
 </html>

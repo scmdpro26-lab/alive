@@ -1,6 +1,12 @@
 """
-In-memory Async Event Bus for AI Auto Live Commerce Platform.
+Simple In-Memory Async Event Bus for SCMD Auto Live.
 Pure Python standard library implementation using asyncio.
+
+Architectural Guidance:
+  - SimpleEventBus (here): Lightweight pub/sub dispatcher intended for testing, simulation runners,
+    and offline telemetry replay without deduplication overhead.
+  - LiveEventBus (in autolive.domain.bus): Production domain event bus with full Idempotency deduplication,
+    Dead-Letter Queue (DLQ), sliding-window cache pruning, and event history tracking.
 """
 
 import asyncio
@@ -16,10 +22,11 @@ logger = logging.getLogger(__name__)
 EventHandler = Callable[[NormalizedEvent], Coroutine[Any, Any, None]]
 
 
-class EventBus:
+class SimpleEventBus:
     """
-    In-memory asynchronous Event Bus supporting Pub/Sub semantics by EventType.
+    Lightweight in-memory asynchronous Event Bus supporting Pub/Sub semantics by EventType.
     Thread-safe within the running asyncio event loop.
+    Intended for unit testing, test replay harnesses, and simple simulation pipelines.
     """
 
     def __init__(self):
@@ -79,3 +86,7 @@ class EventBus:
         self._is_running = False
         self._subscribers.clear()
         self._global_subscribers.clear()
+
+
+# Backward-compatible alias for existing tests and simulation scripts
+EventBus = SimpleEventBus

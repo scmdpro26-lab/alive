@@ -1,0 +1,32 @@
+# =====================================================================
+# SCMD AUTO LIVE PRO — PRODUCTION DEPENDENCIES
+# Commercial AI Autonomous Live Commerce Platform (Python 3.10+)
+# =====================================================================
+
+# 1. Neural Text-To-Speech (Vietnamese Voice Synthesis)
+edge-tts>=7.0.0
+
+# 2. OBS Studio WebSocket 5.x Integration (Scene, Source, Filter Automation)
+obsws-python>=1.7.0
+
+# 3. Real-Time Networking (Virtual MC VNyan WebSocket & UI Telemetry Hub)
+websockets>=13.0.0
+
+# 4. HTTP Networking & External Connectors
+requests>=2.31.0
+
+# =====================================================================
+# OPTIONAL EXTENSIONS & DEVELOPER TOOLS
+# =====================================================================
+# On-Device Offline Neural TTS (VieNeu Apache-2.0 ONNX Engine)
+# vieneu>=0.1.0
+# onnxruntime>=1.16.0
+
+# Direct TikTok Webcast Scraper (Optional: for direct room scraping without Webhook)
+# TikTokLive>=3.0.0
+
+# Automated Test Framework & Async Plugins
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+anyio>=4.0.0
+coverage>=7.0.0

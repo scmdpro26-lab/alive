@@ -3,7 +3,7 @@ Policy and Safety Engine: Validates planned responses against platform rules and
 Prevents AI hallucinations, fake stock/pricing, and policy violations (Invariant 34).
 """
 
-from typing import List, Optional, Tuple
+from typing import Tuple
 import logging
 
 from autolive.domain.actions.action_request import ActionRequest

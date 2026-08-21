@@ -1,3 +1,1 @@
-"""
-Engines unit tests package.
-"""
+# Unit tests engines package

@@ -1,19 +1,45 @@
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
+
+# Caches and logs
 *.log
 .pytest_cache/
 .coverage
 htmlcov/
+*.sentinel
+
+# Environments and credentials
 .env
+.env.*
 .venv
 env/
 venv/
 ENV/
-*.sentinel
+
+# Secrets & Local Runtime Data (NEVER commit secrets to VCS)
+data/
+*.secret
+*.obs_secret
+.obs_secret
+!data/.gitkeep
+
+# OS generated files
 .DS_Store
 Thumbs.db
+
+# Archives and build artifacts
 *.zip
 *.tar.gz
 *.rar
 *.7z
+*.egg-info/
+dist/
+build/
+.audit/
+logs/
+*.db
+*.db-wal
+*.db-shm
+

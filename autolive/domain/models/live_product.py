@@ -3,7 +3,7 @@ LiveProduct Aggregate Root with Multi-Dimensional States & Invariant Enforcement
 """
 
 from dataclasses import dataclass, field, replace
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 
 from autolive.domain.models.enums import (
     ProductLifecycleState,
@@ -62,6 +62,13 @@ class LiveProduct:
     @property
     def is_in_stock(self) -> bool:
         return self.available_stock > 0
+
+    def get_variant(self, sku_id: str) -> Optional[ProductVariant]:
+        """Lookup variant by SKU ID."""
+        for v in self.variants:
+            if v.sku_id == sku_id:
+                return v
+        return None
 
     @property
     def current_selling_price_vnd(self) -> int:

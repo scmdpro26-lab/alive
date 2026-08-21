@@ -22,10 +22,17 @@ class TestPolicyAndSalesDirectorSprint5(unittest.IsolatedAsyncioTestCase):
         self.event_bus = LiveEventBus()
         self.queue_engine = ProductQueueEngine(event_bus=self.event_bus)
         self.policy_guard = PolicyEngineGuard(min_margin_percent=20.0, max_sale_duration_s=300.0, operating_mode="AUTONOMOUS")
+        from autolive.director.director import LiveDirector
+        from autolive.execution.gateway import ExecutionGateway
+        from autolive.execution.commerce_executor import CommerceExecutor
+        self.director_arbitrator = LiveDirector()
+        self.gateway = ExecutionGateway(self.director_arbitrator)
+        self.gateway.register_executor(CommerceExecutor(self.queue_engine, policy_guard=self.policy_guard))
         self.director = AISalesDirector(
             queue_engine=self.queue_engine,
             policy_guard=self.policy_guard,
             event_bus=self.event_bus,
+            gateway=self.gateway,
         )
 
         self.prod1 = LiveProduct(

@@ -3,14 +3,11 @@ AISalesDirector: Autonomous AI Live Commerce Orchestration Engine.
 Coordinates ProductAgent, AudienceAgent, and MCAgent under strict PolicyEngineGuard boundaries.
 """
 
-import asyncio
 import logging
 from dataclasses import dataclass
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
 
 from autolive.domain.models.enums import (
-    ProductLifecycleState,
-    ProductPinState,
     ProductCommerceState,
     ProductInventoryState,
 )
@@ -117,10 +114,12 @@ class AISalesDirector:
         queue_engine: ProductQueueEngine,
         policy_guard: Optional[PolicyEngineGuard] = None,
         event_bus: Optional[LiveEventBus] = None,
+        gateway: Optional[Any] = None,
     ):
         self.queue_engine = queue_engine
         self.policy_guard = policy_guard or PolicyEngineGuard()
         self.event_bus = event_bus or LiveEventBus()
+        self.gateway = gateway
         self.product_agent = ProductAgent()
         self.audience_agent = AudienceAgent()
 
@@ -155,7 +154,20 @@ class AISalesDirector:
 
         action = opp["action"]
         if action == "ROTATE_PRODUCT":
-            next_prod = await self.queue_engine.rotate_to_next_product()
+            if not self.gateway:
+                raise RuntimeError("ExecutionGateway is mandatory for AISalesDirector product rotation.")
+
+            from autolive.domain.actions.action_types import ActionDomain, AudioPriority
+            from autolive.domain.actions.action_request import ActionRequest
+            act_rot = ActionRequest.create(
+                action_type="ROTATE_PRODUCT",
+                domain=ActionDomain.COMMERCE,
+                priority=AudioPriority.CRITICAL_ORDER,
+                payload={},
+            )
+            await self.gateway.submit_and_execute(act_rot)
+            next_prod = self.queue_engine.queue.get_active_product()
+
             speech = f"Dạ sản phẩm vừa rồi đã hết sạch kho rồi ạ! Em xin phép lên tiếp siêu phẩm {next_prod.name if next_prod else 'mới'} cho cả nhà nhé!"
             decision = SalesDirectorDecision(
                 decision_type="ROTATE_PRODUCT",
@@ -182,7 +194,19 @@ class AISalesDirector:
 
         elif action == "FLASH_SALE":
             discount = opp["discount_percent"]
-            await self.queue_engine.apply_flash_sale(active_prod.product_id, discount)
+            if not self.gateway:
+                raise RuntimeError("ExecutionGateway is mandatory for AISalesDirector flash sale execution.")
+
+            from autolive.domain.actions.action_types import ActionDomain, AudioPriority
+            from autolive.domain.actions.action_request import ActionRequest
+            act_sale = ActionRequest.create(
+                action_type="APPLY_FLASH_SALE",
+                domain=ActionDomain.COMMERCE,
+                priority=AudioPriority.CRITICAL_ORDER,
+                payload={"product_id": active_prod.product_id, "discount_percent": discount},
+            )
+            await self.gateway.submit_and_execute(act_sale)
+
             new_price = active_prod.base_price_vnd * (100 - discount) // 100
             speech = f"Tin vui cho các bác đang xem live! Shop em vừa mở Flash Sale giảm ngay {discount}%, giá chỉ còn {new_price:,}đ duy nhất trong ít phút tới!"
             decision = SalesDirectorDecision(

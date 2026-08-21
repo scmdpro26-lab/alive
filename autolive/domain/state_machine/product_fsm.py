@@ -25,15 +25,17 @@ class ProductLifecycleFSM:
 
     ALLOWED_TRANSITIONS: Dict[ProductLifecycleState, Set[ProductLifecycleState]] = {
         ProductLifecycleState.DRAFT: {ProductLifecycleState.READY, ProductLifecycleState.ARCHIVED},
-        ProductLifecycleState.READY: {ProductLifecycleState.QUEUED, ProductLifecycleState.DRAFT, ProductLifecycleState.ARCHIVED},
+        ProductLifecycleState.READY: {ProductLifecycleState.QUEUED, ProductLifecycleState.ACTIVE, ProductLifecycleState.DRAFT, ProductLifecycleState.ARCHIVED},
         ProductLifecycleState.QUEUED: {ProductLifecycleState.ACTIVE, ProductLifecycleState.READY, ProductLifecycleState.ARCHIVED},
         ProductLifecycleState.ACTIVE: {ProductLifecycleState.COMPLETED, ProductLifecycleState.QUEUED, ProductLifecycleState.ARCHIVED},
-        ProductLifecycleState.COMPLETED: {ProductLifecycleState.QUEUED, ProductLifecycleState.ARCHIVED},
+        ProductLifecycleState.COMPLETED: {ProductLifecycleState.ACTIVE, ProductLifecycleState.QUEUED, ProductLifecycleState.ARCHIVED},
         ProductLifecycleState.ARCHIVED: set(),  # Terminal state
     }
 
     @classmethod
     def can_transition(cls, current_state: ProductLifecycleState, target_state: ProductLifecycleState) -> bool:
+        if current_state == target_state:
+            return True
         return target_state in cls.ALLOWED_TRANSITIONS.get(current_state, set())
 
     @classmethod

@@ -2,7 +2,6 @@
 Priority-ordered Resume Queue with TTL & Precondition filtering.
 """
 
-import bisect
 from typing import Any, List, Optional
 import time
 import logging

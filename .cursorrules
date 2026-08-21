@@ -1,0 +1,11 @@
+# BINDING AGENT RULES: STRICT RUNTIME REALITY & ANTI-HALLUCINATION PROTOCOL
+
+1. ZERO-EVIDENCE = INVALID CLAIM: Never claim a test, feature, or endpoint works without executing it and showing the exact terminal output and exit code.
+2. NO FAKE / MOCK METRICS: Production UI and handlers must never display hardcoded mock metrics. All data must come from real ShowState/Database.
+3. MANDATORY 5 GATES:
+   - GATE 1: Can I Use It? (Zero-Friction UX, no confusing tech jargon)
+   - GATE 2: Can I Trust It? (Honest state and honest buttons)
+   - GATE 3: Can I Live? (Emergency Stop 100% crash-free)
+   - GATE 4: Can I Sell? (Order pipeline end-to-end verified)
+   - GATE 5: Can I Make Money? (ACID SQLite WAL ledger persistence)
+4. MANDATORY PENALTY: If the agent whitewashes or claims success without runtime terminal proof, the response is invalid.

@@ -3,7 +3,6 @@ SimulatedCommerceAdapter: Offline Live Commerce Simulator for Testing & Verifica
 Provides high-fidelity simulated TikTok live traffic, comments, cart interactions, and orders.
 """
 
-import asyncio
 import logging
 import random
 import time
@@ -102,22 +101,30 @@ class SimulatedCommerceAdapter(CommercePlatformPort):
             timestamp=time.time(),
         )
 
-    def simulate_order_placement(self, product_id: str, sku_id: str, buyer_name: str = "Khách Mua Live") -> OrderWebhookPayload:
+    def simulate_order_placement(
+        self,
+        product_id: str,
+        sku_id: str,
+        buyer_name: str = "Khách Mua Live",
+        quantity: int = 1,
+        total_amount: Optional[int] = None,
+    ) -> OrderWebhookPayload:
         self._order_counter += 1
         prod = self._catalog.get(product_id, {})
         base_price = prod.get("base_price_vnd", 299000)
+        final_amount = total_amount if total_amount is not None else (base_price * quantity)
 
         # Decrement stock in simulator
         if product_id in self._catalog and sku_id in self._catalog[product_id]["skus"]:
             curr = self._catalog[product_id]["skus"][sku_id]["stock"]
-            self._catalog[product_id]["skus"][sku_id]["stock"] = max(0, curr - 1)
+            self._catalog[product_id]["skus"][sku_id]["stock"] = max(0, curr - quantity)
 
         payload = OrderWebhookPayload(
             order_id=f"ORD_SIM_{self._order_counter:05d}",
             product_id=product_id,
             sku_id=sku_id,
-            quantity=1,
-            total_amount_vnd=base_price,
+            quantity=quantity,
+            total_amount_vnd=final_amount,
             buyer_nickname=buyer_name,
             status="PAID",
             timestamp=time.time(),
