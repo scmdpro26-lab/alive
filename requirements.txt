@@ -15,6 +15,9 @@ websockets>=13.0.0
 # 4. HTTP Networking & External Connectors
 requests>=2.31.0
 
+# 5. Virtual Audio & Device Management (VB-Cable Detection)
+sounddevice>=0.4.6
+
 # =====================================================================
 # OPTIONAL EXTENSIONS & DEVELOPER TOOLS
 # =====================================================================

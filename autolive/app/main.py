@@ -23,6 +23,7 @@ from autolive.api.routes import (
     handle_manual_override,
     handle_emergency_stop,
     handle_inject_event,
+    handle_preflight_check,
 )
 from autolive.api.schemas import ManualOverrideRequest, EventInjectionRequest
 
@@ -80,6 +81,11 @@ async def handle_http_request(
     if clean_path in ("/api/state", "/api/show/state") and method == "GET":
         data = get_show_state_dto()
         return 200, "application/json", json.dumps(data, ensure_ascii=False).encode("utf-8")
+
+    elif clean_path in ("/api/preflight/check", "/api/preflight") and method == "GET":
+        from autolive.api.routes import handle_preflight_check
+        data = await handle_preflight_check()
+        return json_response(data)
 
     elif clean_path == "/api/inspector" and method == "GET":
         data = get_action_inspector_dto()

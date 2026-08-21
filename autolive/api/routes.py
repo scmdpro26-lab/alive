@@ -2415,4 +2415,102 @@ def handle_record_client_activity(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# =====================================================================
+# PRE-FLIGHT READINESS CHECKLIST ENDPOINT (Kiểm Tra Trước Khi Live)
+# =====================================================================
 
+async def handle_preflight_check() -> Dict[str, Any]:
+    """
+    Comprehensive Pre-Flight Readiness Checklist for Autonomous Livestream.
+    Evaluates 6 critical components:
+    1. OBS Studio WebSocket Connection
+    2. Pinned Product
+    3. Timeline Script & Video Segments
+    4. AutoLive Server State
+    5. Product Queue Readiness
+    6. Virtual Audio Driver (VB-Cable)
+    GET /api/preflight/check
+    """
+    import time
+    from autolive.integrations.audio.auto_setup_audio import verify_and_setup_audio_flow
+
+    # 1. OBS WebSocket Check
+    obs_connected = False
+    obs_client = getattr(system, "obs_client", None)
+    if obs_client and hasattr(obs_client, "is_connected"):
+        try:
+            obs_connected = bool(obs_client.is_connected())
+        except Exception:
+            obs_connected = False
+
+    # 2. Pinned Product Check
+    pinned_prod = None
+    if hasattr(system, "queue_engine") and system.queue_engine and hasattr(system.queue_engine, "queue"):
+        pinned_prod = system.queue_engine.queue.get_pinned_product()
+    pinned_product_verified = pinned_prod is not None
+
+    # 3. Timeline Segments Check
+    timeline_segments_count = 0
+    timeline_verified = False
+    if hasattr(system, "timeline_engine") and system.timeline_engine:
+        segments = getattr(system.timeline_engine, "segments", [])
+        timeline_segments_count = len(segments) if segments else 0
+        current_seg = system.timeline_engine.get_current_segment()
+        timeline_verified = (timeline_segments_count > 0) or (current_seg is not None)
+
+    # 4. Server State Check
+    server_state_verified = (system.state is not None)
+
+    # 5. Product Queue Check
+    queue_count = 0
+    if hasattr(system, "queue_engine") and system.queue_engine and hasattr(system.queue_engine, "queue"):
+        queue_count = len(system.queue_engine.queue.products)
+    product_queue_verified = queue_count > 0
+
+    # 6. Virtual Audio Driver Check & Auto-Setup (VB-Cable)
+    audio_result = await verify_and_setup_audio_flow()
+    audio_verified = audio_result.get("status") == "ready"
+
+    checks = {
+        "obs_websocket": {
+            "verified": obs_connected,
+            "status": "ready" if obs_connected else "disconnected",
+            "message": "OBS WebSocket đã kết nối thành công." if obs_connected else "Chưa kết nối tới OBS Studio WebSocket."
+        },
+        "pinned_product": {
+            "verified": pinned_product_verified,
+            "product_id": pinned_prod.product_id if pinned_prod else None,
+            "message": f"Sản phẩm đang ghim: {pinned_prod.name}" if pinned_prod else "Chưa có sản phẩm nào được ghim."
+        },
+        "timeline_segments": {
+            "verified": timeline_verified,
+            "total_segments": timeline_segments_count,
+            "message": f"Đã nạp {timeline_segments_count} phân đoạn kịch bản video." if timeline_verified else "Chưa có phân đoạn timeline nào."
+        },
+        "server_state": {
+            "verified": server_state_verified,
+            "session_id": getattr(system.state, "current_session_id", getattr(system, "session_id", "LIVE_SESSION_01")),
+            "message": "Hệ thống máy chủ AutoLive đang sẵn sàng." if server_state_verified else "Trạng thái máy chủ chưa sẵn sàng."
+        },
+        "product_queue": {
+            "verified": product_queue_verified,
+            "total_products": queue_count,
+            "message": f"Hàng đợi có {queue_count} sản phẩm sẵn sàng." if product_queue_verified else "Hàng đợi sản phẩm đang trống."
+        },
+        "virtual_audio": {
+            "verified": audio_verified,
+            "status": audio_result.get("status", "error"),
+            "message": audio_result.get("message", "Lỗi kiểm tra thiết bị âm thanh ảo.")
+        }
+    }
+
+    all_passed = all(item["verified"] for item in checks.values())
+
+    return {
+        "status": "success" if all_passed else "warning",
+        "code": 200,
+        "ready": all_passed,
+        "checks": checks,
+        "virtual_audio": checks["virtual_audio"],
+        "timestamp": time.time(),
+    }
